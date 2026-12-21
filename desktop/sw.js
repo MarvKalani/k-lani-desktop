@@ -95,12 +95,23 @@ async function fallbackCached(path) {
 // The server decides about access whenever it can be reached: its login page is
 // passed on as it is. Only the content of the desktop comes from the copy.
 async function openDesktop(request) {
+  const cached = (await shellFile('/index.html')) || (await fallbackCached('/index.html'));
+  let timer;
   try {
-    const answer = await fetch(request, { signal: AbortSignal.timeout(8000) });
+    // Pass navigate Request directly with no init object (WebKit/Safari rejects fetch(req, { signal }) on navigate requests).
+    const live = fetch(request);
+    const answer = cached
+      ? await Promise.race([
+          live,
+          new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('timeout')), 8000); }),
+        ])
+      : await live;
+    clearTimeout(timer);
     if (answer.status < 500 && !answer.ok) return answer;
     return (await shellFile('/index.html')) || answer;
   } catch {
-    return (await shellFile('/index.html')) || (await fallbackCached('/index.html')) || Response.error();
+    clearTimeout(timer);
+    return cached || (await shellFile('/index.html')) || (await fallbackCached('/index.html')) || Response.error();
   }
 }
 

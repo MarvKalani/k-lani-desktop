@@ -1062,6 +1062,13 @@ function renderStartMenu() {
 // Window Manager (Drag, Resize, Minimize, Maximize, Taskbar, craft-web-host)
 // ============================================================================
 
+function syncMaximizedState() {
+  const hasMax = [...state.windows.values()].some(
+    (w) => w.el.classList.contains('is-maximized') && !w.el.classList.contains('is-minimized'),
+  );
+  document.body.classList.toggle('has-maximized-window', hasMax);
+}
+
 function focusWindow(winId) {
   const target = state.windows.get(winId);
   if (!target) return;
@@ -1075,6 +1082,7 @@ function focusWindow(winId) {
       win.el.style.zIndex = String(state.topZ);
     }
   }
+  syncMaximizedState();
   renderTaskbarWindows();
 }
 
@@ -1082,6 +1090,7 @@ function toggleWindow(win) {
   if (state.focusedWinId === win.id && !win.el.classList.contains('is-minimized')) {
     win.el.classList.add('is-minimized');
     state.focusedWinId = null;
+    syncMaximizedState();
     renderTaskbarWindows();
   } else focusWindow(win.id);
 }
@@ -1136,6 +1145,7 @@ function arrangeWindows() {
     });
     i++;
   }
+  syncMaximizedState();
   renderTaskbarWindows();
 }
 
@@ -1158,6 +1168,7 @@ function closeWindowForce(winId) {
   win.el.remove();
   state.windows.delete(winId);
   if (state.focusedWinId === winId) state.focusedWinId = null;
+  syncMaximizedState();
   renderTaskbarWindows();
 }
 
@@ -1277,10 +1288,12 @@ function createWindow({ title, iconUrl, iconKey = null, appId = null, width = 82
   const minimizeWindow = () => {
     el.classList.add('is-minimized');
     state.focusedWinId = null;
+    syncMaximizedState();
     renderTaskbarWindows();
   };
   const toggleMaximize = () => {
     el.classList.toggle('is-maximized');
+    syncMaximizedState();
   };
   const closeThisWindow = () => {
     requestCloseWindow(winId).catch((err) => notifyStartup(err.message, 6000));
@@ -1413,7 +1426,10 @@ function createWindow({ title, iconUrl, iconKey = null, appId = null, width = 82
     if (!e.target.closest('.win-ctrl-btn')) focusWindow(winId);
   });
   titlebar.addEventListener('dblclick', (e) => {
-    if (!e.target.closest('button')) el.classList.toggle('is-maximized');
+    if (!e.target.closest('button')) {
+      el.classList.toggle('is-maximized');
+      syncMaximizedState();
+    }
   });
 
   // Pointer drag on titlebar

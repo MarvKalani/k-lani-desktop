@@ -1593,6 +1593,7 @@ button:focus-visible {
     inset 0 1px #ffffff18,
     0 10px 40px #030e244f,
     0 2px 6px #0002;
+  transition: opacity 0.16s ease, transform 0.18s ease;
 }
 #dock-pins,
 #taskbar-windows {
@@ -2430,6 +2431,7 @@ dialog h1 {
   font-size: 15px;
   font-weight: 650;
   text-decoration: none;
+  transition: opacity 0.16s ease, transform 0.18s ease;
 }
 .kofi-link img {
   object-fit: contain;
@@ -2471,6 +2473,19 @@ dialog h1 {
 }
 @media (max-width: 400px) {
   #dock-pins .dock-item.suggested:nth-child(n+4) { display: none; }
+}
+body.has-maximized-window .desktop-stage {
+  inset: var(--bar) 0 0;
+}
+body.has-maximized-window .dock {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(120px);
+}
+body.has-maximized-window .kofi-link {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(120px);
 }
 @media (max-width: 350px) {
   #dock-pins .dock-item.suggested:nth-child(n+3) { display: none; }

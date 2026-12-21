@@ -1,6 +1,6 @@
 // Generated. Files of the desktop for starting without internet, see sw.js.
 self.SHELL = {
- "version": "15db35c22a7c2b10",
+ "version": "db9a09e85d79c939",
  "files": {
   "access.js": "a070f01251431a79dfd0011a665bc843f36cb018c93ee9e02276fdbee92ed633",
   "action-plan.js": "d98e136223e26882c746cc64764173c1b9b1c766198025a4911b2145727f6c26",
@@ -55,7 +55,7 @@ self.SHELL = {
   "catalog.toml": "e532d8196c5623bf002420d9bc51c272f368b7da864152e1cef614d2146a5b14",
   "craft-files.js": "58c394eec2da5226088f727dadb98f25b0ef105222b79bd15633344fe964f9db",
   "craft-host.js": "d5be3bdc101e1215094c72949edd520a9b92e87c687e7c6a07eeffc44050d002",
-  "desktop.js": "8d31622848421cb59506350f0bc90eb5dbbf5532c86a72162276e54308314424",
+  "desktop.js": "76d55d6f44028b655e4cc7c4a03be497b21bb43601d693eb2526f84fdc2a8c99",
   "dictation.js": "de8644f9c88af1dd24414745dff839cfe9b67014aec7576f8826aa0a58670fdd",
   "extras/check.js": "33f60f5c3819f90ee63ebaaf228d500268f78aa34861e408f3cbbd3ff1c9acd1",
   "extras/launcher.js": "1e94f5e26225ff61a25a211f05429452643d9ba60ce23ea2b6bdd57890f50742",
@@ -86,8 +86,8 @@ self.SHELL = {
   "session.js": "fb73d267ce1800bc42d60be38288005373a465ad7bf519cc69a3bc6b4f0b3a11",
   "space.js": "f6b90a9a0457726711c6c507f1f5ee05e746d72763ec3723509c7903e0bfdf7c",
   "storage.js": "f95727e10e6e24e9fe5fa359e4fc6843c25e745c5f84a17654aa5125e09aa876",
-  "styles.css": "97d246e96c2dfd5275276a2f34664ec0d9ca906945be0c1e49966c83bd6cb723",
-  "version.js": "d5848a2845d22b280d6780e2e17ea1e1ba0d324295a535ed18ae3cf84a4205a2",
+  "styles.css": "8cb2805584eebad690937eb1ae6715af41ed6bd5ec845aaa2d62998551915450",
+  "version.js": "d6ed343630ab21c1be7a18dc2d94233a8db6536bb01e82a32a1e48df739e0e49",
   "voice.js": "37aac994d2cf657504a777148caf673360724a7ea5c5918b9b7022427a19862f",
   "webmcp.js": "fe54aa6cac212922da4a78b5aea2a4fb2c26d2fa945020fc9bc6a1dfe467c7d7",
   "workspace.js": "eb0d071ded3eaa03808b8485ae079a91b5ba4b29e9b903fcb26aacc0461c2b29",

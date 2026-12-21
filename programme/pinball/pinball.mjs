@@ -28,15 +28,15 @@ const STYLE = `
 .pb-star{flex:1;font:800 9.5px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.04em;text-align:center;padding:2px 4px;border-radius:4px;border:1px solid #2a3458;background:#0a0e1d;color:#5f709c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pb-star.active{color:#120800;background:linear-gradient(180deg,#ffe08a,#ff9b19);border-color:#fff2bd;box-shadow:0 0 10px rgba(255,170,34,.6)}
 .pb-star.done{color:#eafff3;background:linear-gradient(180deg,#199962,#0f6640);border-color:#6bffbc;box-shadow:0 0 8px rgba(62,229,141,.38)}
-.pb-canvas-wrap{flex:1;min-height:0;display:flex;justify-content:center;background:linear-gradient(90deg,#151b32 0%,#060814 14%,#060814 86%,#151b32 100%);position:relative;overflow:hidden}
-.pb-canvas{height:100%;width:auto;max-width:100%;display:block;touch-action:none}
+.pb-canvas-wrap{flex:1;min-height:0;min-width:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(90deg,#151b32 0%,#060814 14%,#060814 86%,#151b32 100%);position:relative;overflow:hidden}
+.pb-canvas{height:100%;width:auto;max-width:100%;max-height:100%;object-fit:contain;display:block;touch-action:none}
 .pb-touch{flex:none;width:100%;max-width:496px;display:grid;grid-template-columns:1.1fr .7fr .85fr 1.1fr;gap:6px;padding:0 2px}
 .pb-pad{font:800 12px system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,#1e2849,#10162c);border:1px solid #3c4f86;border-radius:8px;padding:8px 6px;cursor:pointer;touch-action:none;text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
 .pb-pad:active,.pb-pad.held{background:linear-gradient(180deg,#2c4b85,#19315e);border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 12px rgba(57,229,255,.4)}
 .pb-pad.plunge{background:linear-gradient(180deg,#442d10,#241707);border-color:#a57128;color:var(--amber2)}
 .pb-pad.plunge:active,.pb-pad.plunge.held{background:linear-gradient(180deg,#6e4511,#3d2405);border-color:#ffe499;box-shadow:0 0 12px rgba(255,180,40,.45)}
-.pb-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;background:rgba(5,7,18,.68);backdrop-filter:blur(2px);text-align:center;gap:10px;z-index:5}
-.pb-card{width:min(380px,100%);background:rgba(15,20,42,.92);border:1px solid #4c62a0;border-radius:14px;padding:16px 18px;box-shadow:0 24px 60px rgba(0,0,0,.72),0 0 32px rgba(255,71,163,.18);display:flex;flex-direction:column;gap:10px}
+.pb-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;background:rgba(5,7,18,.74);backdrop-filter:blur(3px);text-align:center;gap:8px;z-index:10;overflow:auto}
+.pb-card{width:min(380px,100%);max-height:100%;overflow:auto;background:rgba(15,20,42,.95);border:1px solid #4c62a0;border-radius:14px;padding:14px 16px;box-shadow:0 24px 60px rgba(0,0,0,.72),0 0 32px rgba(255,71,163,.18);display:flex;flex-direction:column;gap:8px}
 .pb-card h2{margin:0;font-size:21px;font-weight:900;letter-spacing:.06em;background:linear-gradient(90deg,#ffe08a,#ff7ac0,#39e5ff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .pb-card p{margin:0;color:var(--soft);line-height:1.45;font-size:12.5px}
 .pb-card .pb-big{font:900 26px ui-monospace,monospace;color:#ffd97d;letter-spacing:.06em}
@@ -102,7 +102,37 @@ const STYLE = `
 .pb-status{color:#b6c6ec}
 .pb-status.ok{color:var(--ok)}
 .pb-status.bad{color:#ff8b9d}
-@media(max-width:480px){.pb-brand{display:none}.pb-pad{padding:11px 4px;font-size:11px}.pb-star{font-size:8px;padding:2px}}
+@media(hover:hover) and (pointer:fine){.pb-touch{display:none}}
+@media(min-width:720px) and (min-aspect-ratio:11/10){
+  .pb-stage{padding:4px 8px;gap:4px}
+  .pb-cabinet{flex-direction:row-reverse;height:100%;max-width:100%;width:auto}
+  .pb-dmd-wrap{width:clamp(210px,28vw,310px);height:100%;justify-content:flex-start;padding:10px;gap:10px;border-bottom:0;border-left:2px solid #3f4c75}
+  .pb-dmd{max-width:100%;width:100%}
+  .pb-missions{max-width:100%;width:100%;flex-wrap:wrap}
+  .pb-canvas-wrap{flex:1 1 auto;height:100%;width:auto;min-width:0}
+  .pb-canvas{height:100%;width:auto;max-width:100%;max-height:100%}
+}
+@media(max-width:719px),(max-aspect-ratio:109/100){
+  .pb-stage{padding:3px 4px;gap:4px}
+  .pb-dmd-wrap{padding:4px 6px 3px;gap:3px}
+  .pb-dmd{max-height:clamp(42px,11vh,84px);width:auto;max-width:100%}
+  .pb-star{font-size:8px;padding:1px 3px}
+}
+@media(max-height:640px){
+  .pb-head{padding:3px 6px;gap:4px}
+  .pb-btn{padding:4px 6px;font-size:11px}
+  .pb-foot{display:none}
+  .pb-pad{padding:6px 4px;font-size:11px}
+}
+@media(min-width:720px) and (max-height:660px){
+  .pb-card.wide{width:min(700px,100%);padding:12px 14px;gap:8px}
+  .pb-card.wide .pb-sliders{display:grid;grid-template-columns:230px 1fr;gap:8px 14px;align-items:start}
+  .pb-card.wide .pb-shead:has(+ .pb-juke){display:none}
+  .pb-card.wide .pb-juke{grid-column:2;grid-row:1 / span 4}
+  .pb-card.wide .pb-srow,.pb-card.wide .pb-seg{grid-column:1}
+  .pb-card.wide .pb-tracks{max-height:130px}
+}
+@media(max-width:480px){.pb-brand{display:none}.pb-pad{padding:8px 4px;font-size:11px}.pb-star{font-size:8px;padding:2px}}
 `;
 
 const TRANSLATIONS = {
@@ -5300,7 +5330,7 @@ export async function start(screen, parts, host) {
   const cabinet = el(
     'div', { className: 'pb-cabinet' },
     el('div', { className: 'pb-dmd-wrap' }, dmd, missionBar),
-    el('div', { className: 'pb-canvas-wrap' }, canvas, overlay),
+    el('div', { className: 'pb-canvas-wrap' }, canvas),
   );
 
   const padLeft = el('button', { type: 'button', className: 'pb-pad', textContent: '◀ Links' });
@@ -5325,7 +5355,7 @@ export async function start(screen, parts, host) {
   updateFooterKeys();
   const foot = el('footer', { className: 'pb-foot' }, statusText, footerKeys);
 
-  const root = el('div', { className: 'pb-root' }, header, el('div', { className: 'pb-stage' }, cabinet, touchBar), foot);
+  const root = el('div', { className: 'pb-root' }, header, el('div', { className: 'pb-stage' }, cabinet, touchBar, overlay), foot);
   screen.replaceChildren(root);
 
   function setStatus(text, kind = '') {
