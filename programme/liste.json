@@ -1,0 +1,204 @@
+{
+  "format": 1,
+  "note": "Liste von Installationsanleitungen. Inhalte und Quellen stammen von Dritten.",
+  "blocked": [
+    {
+      "source": "npm:xlsx",
+      "reason": "SheetJS CE · CVE-2024-22363 · https://cdn.sheetjs.com/advisories/CVE-2024-22363"
+    }
+  ],
+  "apps": [
+    {
+      "format": 1,
+      "name": "K-LANI Code",
+      "category": "Entwicklung",
+      "icon": ">_",
+      "description": "TypeScript- und AssemblyScript-Editor mit Monaco. Kompiliert zu JavaScript und WebAssembly, mit K-LANI-Link-Assistent.",
+      "translations": {
+        "en": {"TypeScript- und AssemblyScript-Editor mit Monaco. Kompiliert zu JavaScript und WebAssembly, mit K-LANI-Link-Assistent.": "TypeScript and AssemblyScript editor with Monaco. Compiles to JavaScript and WebAssembly, with the K-LANI Link assistant."},
+        "fr": {"TypeScript- und AssemblyScript-Editor mit Monaco. Kompiliert zu JavaScript und WebAssembly, mit K-LANI-Link-Assistent.": "Éditeur TypeScript et AssemblyScript avec Monaco. Compile en JavaScript et WebAssembly, avec l’assistant K-LANI Link."},
+        "es": {"TypeScript- und AssemblyScript-Editor mit Monaco. Kompiliert zu JavaScript und WebAssembly, mit K-LANI-Link-Assistent.": "Editor de TypeScript y AssemblyScript con Monaco. Compila a JavaScript y WebAssembly, con el asistente K-LANI Link."}
+      },
+      "author": "K-LANI",
+      "homepage": "https://github.com/MarvKalani/k-lani-desktop/tree/main/programme/k-lani-code",
+      "source": "https://raw.githubusercontent.com/MarvKalani/k-lani-desktop/main/programme/k-lani-code/k-lani-code.mjs",
+      "parts": {"monaco": "https://esm.sh/monaco-editor", "monaco-css": "https://cdn.jsdelivr.net/npm/monaco-editor/min/vs/editor/editor.main.css", "ts-worker": "https://esm.sh/monaco-editor/esm/vs/language/typescript/ts.worker.js", "editor-worker": "https://esm.sh/monaco-editor/esm/vs/editor/editor.worker.js", "asc": "https://esm.sh/assemblyscript/asc"},
+      "start": {"export": "start", "args": ["$screen", "$parts", "$host"]},
+      "open": {"accept": ".ts", "maxBytes": 1048576, "call": "open", "args": ["$file"]},
+      "permissions": {"folder": "Code", "download": true, "assistant": true, "apps": true},
+      "window": {"width": 1110, "height": 720},
+      "background": "#181b22"
+    },
+    {
+      "format": 1,
+      "name": "Code Translator",
+      "category": "Entwicklung",
+      "icon": "A→B",
+      "description": "Quelltext in einer vertrauten Sprache lesen: 17 Programmiersprachen oder eine Erklärung, direkt neben dem Original. Frei für nichtkommerzielle Nutzung.",
+      "translations": {
+        "en": {"Quelltext in einer vertrauten Sprache lesen: 17 Programmiersprachen oder eine Erklärung, direkt neben dem Original. Frei für nichtkommerzielle Nutzung.": "Read source code in a language you know: 17 programming languages or an explanation, right next to the original. Free for noncommercial use."},
+        "fr": {"Quelltext in einer vertrauten Sprache lesen: 17 Programmiersprachen oder eine Erklärung, direkt neben dem Original. Frei für nichtkommerzielle Nutzung.": "Lire du code source dans un langage connu : 17 langages de programmation ou une explication, à côté de l’original. Gratuit pour un usage non commercial."},
+        "es": {"Quelltext in einer vertrauten Sprache lesen: 17 Programmiersprachen oder eine Erklärung, direkt neben dem Original. Frei für nichtkommerzielle Nutzung.": "Leer código fuente en un lenguaje conocido: 17 lenguajes de programación o una explicación, junto al original. Gratis para uso no comercial."}
+      },
+      "author": "K-LANI",
+      "license": "PolyForm-Noncommercial-1.0.0",
+      "homepage": "https://code-translator.k-lani.com/",
+      "source": "https://raw.githubusercontent.com/MarvKalani/k-lani-desktop/main/programme/code-translator/code-translator.mjs",
+      "parts": {"core": "https://raw.githubusercontent.com/MarvKalani/k-lani-desktop/main/programme/code-translator/code-translator.wasm", "monaco": "https://esm.sh/monaco-editor", "monaco-css": "https://cdn.jsdelivr.net/npm/monaco-editor/min/vs/editor/editor.main.css", "editor-worker": "https://esm.sh/monaco-editor/esm/vs/editor/editor.worker.js"},
+      "start": {"export": "start", "args": ["$screen", "$parts", "$host"]},
+      "stop": "stop",
+      "open": {"accept": ".c,.h,.cpp,.cc,.cxx,.hpp,.hh,.cs,.ex,.exs,.erl,.hrl,.go,.java,.js,.mjs,.cjs,.jsx,.kt,.kts,.php,.py,.rb,.rs,.swift,.ts,.mts,.cts,.tsx,.vb,.zig", "maxBytes": 1048576, "call": "open", "args": ["$file"]},
+      "permissions": {"folder": "Code Translator", "beside": true},
+      "window": {"width": 1080, "height": 680},
+      "background": "#0d1015"
+    },
+    {
+      "format": 1,
+      "name": "DirectorySize",
+      "category": "System",
+      "icon": "GiB",
+      "description": "Zeigt, was einen Ordner füllt: Ringe, größte Einträge, größte Dateien und Dateitypen. Liest nur Namen, Größen und Daten.",
+      "translations": {
+        "en": {"Zeigt, was einen Ordner füllt: Ringe, größte Einträge, größte Dateien und Dateitypen. Liest nur Namen, Größen und Daten.": "Shows what fills a folder: rings, largest items, largest files and file types. Reads only names, sizes and dates."},
+        "fr": {"Zeigt, was einen Ordner füllt: Ringe, größte Einträge, größte Dateien und Dateitypen. Liest nur Namen, Größen und Daten.": "Montre ce qui remplit un dossier : anneaux, plus gros éléments, plus gros fichiers et types. Ne lit que les noms, tailles et dates."},
+        "es": {"Zeigt, was einen Ordner füllt: Ringe, größte Einträge, größte Dateien und Dateitypen. Liest nur Namen, Größen und Daten.": "Muestra qué llena una carpeta: anillos, elementos y archivos más grandes y tipos de archivo. Solo lee nombres, tamaños y fechas."}
+      },
+      "author": "K-LANI",
+      "license": "MIT OR Apache-2.0",
+      "homepage": "https://github.com/MarvKalani/k-lani-directorysize",
+      "source": "https://raw.githubusercontent.com/MarvKalani/k-lani-desktop/main/programme/directorysize/directorysize.mjs",
+      "parts": {"core": "https://raw.githubusercontent.com/MarvKalani/k-lani-desktop/main/programme/directorysize/directorysize.wasm"},
+      "start": {"export": "start", "args": ["$screen", "$parts", "$host"]},
+      "window": {"width": 960, "height": 640},
+      "background": "#ffffff"
+    },
+    {
+      "format": 1,
+      "name": "Tipptrainer",
+      "category": "Lernen",
+      "icon": "ABC",
+      "description": "Zehnfingerschreiben lernen, Finger für Finger · Deutsch, Englisch, Französisch und Spanisch",
+      "translations": {
+        "en": {"Tipptrainer": "Typing trainer", "Zehnfingerschreiben lernen, Finger für Finger · Deutsch, Englisch, Französisch und Spanisch": "Learn touch typing, finger by finger · German, English, French and Spanish"},
+        "fr": {"Tipptrainer": "Cours de dactylographie", "Zehnfingerschreiben lernen, Finger für Finger · Deutsch, Englisch, Französisch und Spanisch": "Apprendre à taper à dix doigts, doigt par doigt · allemand, anglais, français et espagnol"},
+        "es": {"Tipptrainer": "Curso de mecanografía", "Zehnfingerschreiben lernen, Finger für Finger · Deutsch, Englisch, Französisch und Spanisch": "Aprende a escribir con diez dedos, dedo a dedo · alemán, inglés, francés y español"}
+      },
+      "author": "K-LANI",
+      "license": "Apache-2.0",
+      "homepage": "https://github.com/MarvKalani/k-lani-desktop/tree/main/programme/tipptrainer",
+      "source": "https://raw.githubusercontent.com/MarvKalani/k-lani-desktop/main/programme/tipptrainer/tipptrainer.mjs",
+      "start": {"export": "start", "args": ["$screen", "$parts", "$host"]},
+      "open": {"accept": ".txt,.md", "maxBytes": 1048576, "call": "open", "args": ["$file"]},
+      "permissions": {"folder": "Tipptrainer"},
+      "window": {"width": 980, "height": 660},
+      "background": "#f6f7f9"
+    },
+    {
+      "format": 1,
+      "name": "7-Zip",
+      "category": "System",
+      "icon": "7z",
+      "description": "Archive öffnen, entpacken und packen: 7z, ZIP, RAR, TAR, GZ, ISO und mehr",
+      "translations": {
+        "en": {"Archive öffnen, entpacken und packen: 7z, ZIP, RAR, TAR, GZ, ISO und mehr": "Open, extract and create archives: 7z, ZIP, RAR, TAR, GZ, ISO and more", "Igor Pavlov (7-Zip), Oberfläche K-LANI": "Igor Pavlov (7-Zip), interface K-LANI", "Hier entpacken": "Extract here", "Zu Archiv hinzufügen …": "Add to archive …"},
+        "fr": {"Archive öffnen, entpacken und packen: 7z, ZIP, RAR, TAR, GZ, ISO und mehr": "Ouvrir, extraire et créer des archives : 7z, ZIP, RAR, TAR, GZ, ISO et plus", "Igor Pavlov (7-Zip), Oberfläche K-LANI": "Igor Pavlov (7-Zip), interface K-LANI", "Hier entpacken": "Extraire ici", "Zu Archiv hinzufügen …": "Ajouter à une archive …"},
+        "es": {"Archive öffnen, entpacken und packen: 7z, ZIP, RAR, TAR, GZ, ISO und mehr": "Abrir, extraer y crear archivos comprimidos: 7z, ZIP, RAR, TAR, GZ, ISO y más", "Igor Pavlov (7-Zip), Oberfläche K-LANI": "Igor Pavlov (7-Zip), interfaz K-LANI", "Hier entpacken": "Extraer aquí", "Zu Archiv hinzufügen …": "Añadir a un archivo comprimido …"}
+      },
+      "author": "Igor Pavlov (7-Zip), Oberfläche K-LANI",
+      "license": "LGPL-2.1 (7-Zip)",
+      "homepage": "https://www.npmjs.com/package/7z-wasm",
+      "source": "https://raw.githubusercontent.com/MarvKalani/k-lani-desktop/main/programme/7-zip/7-zip.mjs",
+      "parts": {"sevenzip": "https://cdn.jsdelivr.net/npm/7z-wasm/7zz.es6.js", "sevenzip-wasm": "https://cdn.jsdelivr.net/npm/7z-wasm/7zz.wasm"},
+      "start": {"export": "start", "args": ["$screen", "$parts", "$host"]},
+      "open": {"accept": ".7z,.zip,.rar,.tar,.gz,.tgz,.bz2,.tbz2,.xz,.txz,.zst,.iso,.cab,.lzh,.arj,.cpio,.rpm,.deb,.wim", "maxBytes": 536870912, "call": "open", "args": ["$file"]},
+      "menu": [{"label": "Hier entpacken", "accept": ".7z,.zip,.rar,.tar,.gz,.tgz,.bz2,.tbz2,.xz,.txz,.zst,.iso,.cab,.lzh,.arj,.cpio,.rpm,.deb,.wim", "call": "extractHere", "args": ["$files"]}, {"label": "Zu Archiv hinzufügen …", "accept": "*", "multiple": true, "folders": true, "call": "add", "args": ["$files"]}],
+      "permissions": {"folder": "7-Zip", "beside": true, "download": true},
+      "window": {"width": 860, "height": 580},
+      "background": "#f6f7f9"
+    },
+    {
+      "format": 1,
+      "name": "Tesseract",
+      "category": "Dokumente",
+      "icon": "OCR",
+      "description": "Texterkennung für Fotos, Scans und Bildschirmfotos · Deutsch und Englisch",
+      "translations": {
+        "en": {"Texterkennung für Fotos, Scans und Bildschirmfotos · Deutsch und Englisch": "Text recognition for photos, scans and screenshots · German and English", "Tesseract und tesseract.js, Oberfläche K-LANI": "Tesseract and tesseract.js, interface K-LANI"},
+        "fr": {"Texterkennung für Fotos, Scans und Bildschirmfotos · Deutsch und Englisch": "Reconnaissance de texte pour photos, scans et captures · Allemand et anglais", "Tesseract und tesseract.js, Oberfläche K-LANI": "Tesseract et tesseract.js, interface K-LANI"},
+        "es": {"Texterkennung für Fotos, Scans und Bildschirmfotos · Deutsch und Englisch": "Reconocimiento de texto en fotos, escaneos y capturas · Alemán e inglés", "Tesseract und tesseract.js, Oberfläche K-LANI": "Tesseract y tesseract.js, interfaz K-LANI"}
+      },
+      "author": "Tesseract und tesseract.js, Oberfläche K-LANI",
+      "license": "Apache-2.0 (Tesseract)",
+      "homepage": "https://www.npmjs.com/package/tesseract.js",
+      "source": "https://raw.githubusercontent.com/MarvKalani/k-lani-desktop/main/programme/texterkennung/texterkennung.mjs",
+      "parts": {"tesseract": "https://cdn.jsdelivr.net/npm/tesseract.js/dist/tesseract.esm.min.js", "worker": "https://cdn.jsdelivr.net/npm/tesseract.js/dist/worker.min.js", "core": "npm:tesseract.js>tesseract.js-core/tesseract-core-simd-lstm.wasm.js", "deu": "https://cdn.jsdelivr.net/npm/@tesseract.js-data/deu/4.0.0_best_int/deu.traineddata.gz", "eng": "https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz"},
+      "start": {"export": "start", "args": ["$screen", "$parts", "$host"]},
+      "open": {"accept": ".png,.jpg,.jpeg,.webp,.bmp,.gif,.avif", "maxBytes": 67108864, "call": "open", "args": ["$file"]},
+      "permissions": {"folder": "Texterkennung", "beside": true, "download": true},
+      "window": {"width": 980, "height": 620},
+      "background": "#f6f7f9"
+    },
+    {
+      "format": 1,
+      "name": "Nova Drive Pinball",
+      "category": "Spiele",
+      "icon": "PIN",
+      "description": "4 komplett unterschiedliche Flippertische (Nova Drive, Turbo Overdrive, Crypt of Shadows, Nitro Motocross mit Feuerringen) mit 12-Track-Jukebox, eigenem MP3-Import, Tastenbelegung, LED-Display und Multiball",
+      "translations": {
+        "en": {"4 komplett unterschiedliche Flippertische (Nova Drive, Turbo Overdrive, Crypt of Shadows, Nitro Motocross mit Feuerringen) mit 12-Track-Jukebox, eigenem MP3-Import, Tastenbelegung, LED-Display und Multiball": "4 completely distinct pinball tables (Nova Drive, Turbo Overdrive, Crypt of Shadows, Nitro Motocross with fire rings) with a 12-track jukebox, custom MP3 import, custom keys, LED display and multiball"},
+        "fr": {"4 komplett unterschiedliche Flippertische (Nova Drive, Turbo Overdrive, Crypt of Shadows, Nitro Motocross mit Feuerringen) mit 12-Track-Jukebox, eigenem MP3-Import, Tastenbelegung, LED-Display und Multiball": "4 tables de flipper totalement distinctes (Nova Drive, Turbo Overdrive, Crypt of Shadows, Nitro Motocross avec cerceaux de feu) avec jukebox 12 pistes, import MP3 personnel, touches personnalisables, afficheur LED et multibille"},
+        "es": {"4 komplett unterschiedliche Flippertische (Nova Drive, Turbo Overdrive, Crypt of Shadows, Nitro Motocross mit Feuerringen) mit 12-Track-Jukebox, eigenem MP3-Import, Tastenbelegung, LED-Display und Multiball": "4 mesas de pinball totalmente distintas (Nova Drive, Turbo Overdrive, Crypt of Shadows, Nitro Motocross con aros de fuego) con jukebox de 12 pistas, importación de MP3 propios, teclas personalizables, pantalla LED y multibola"}
+      },
+      "author": "K-LANI",
+      "license": "Apache-2.0",
+      "homepage": "https://github.com/MarvKalani/k-lani-desktop/tree/main/programme/pinball",
+      "source": "https://raw.githubusercontent.com/MarvKalani/k-lani-desktop/main/programme/pinball/pinball.mjs",
+      "parts": {
+        "art-nova": "https://raw.githubusercontent.com/MarvKalani/k-lani-desktop/main/programme/pinball/playfield-art.mjs",
+        "art-turbo": "https://raw.githubusercontent.com/MarvKalani/k-lani-desktop/main/programme/pinball/playfield-turbo.mjs",
+        "art-crypt": "https://raw.githubusercontent.com/MarvKalani/k-lani-desktop/main/programme/pinball/playfield-crypt.mjs",
+        "art-moto": "https://raw.githubusercontent.com/MarvKalani/k-lani-desktop/main/programme/pinball/playfield-moto.mjs",
+        "music-nova": "https://raw.githubusercontent.com/MarvKalani/k-lani-desktop/main/programme/pinball/soundtrack.mjs",
+        "music-turbo": "https://raw.githubusercontent.com/MarvKalani/k-lani-desktop/main/programme/pinball/soundtrack-turbo.mjs",
+        "music-crypt": "https://raw.githubusercontent.com/MarvKalani/k-lani-desktop/main/programme/pinball/soundtrack-crypt.mjs",
+        "music-moto": "https://raw.githubusercontent.com/MarvKalani/k-lani-desktop/main/programme/pinball/soundtrack-moto.mjs",
+        "music-rock": "https://raw.githubusercontent.com/MarvKalani/k-lani-desktop/main/programme/pinball/soundtrack-rock.mjs",
+        "music-trance": "https://raw.githubusercontent.com/MarvKalani/k-lani-desktop/main/programme/pinball/soundtrack-trance.mjs",
+        "music-cyber": "https://raw.githubusercontent.com/MarvKalani/k-lani-desktop/main/programme/pinball/soundtrack-cyber.mjs",
+        "music-synthwave": "https://raw.githubusercontent.com/MarvKalani/k-lani-desktop/main/programme/pinball/soundtrack-synthwave.mjs",
+        "music-dnb": "https://raw.githubusercontent.com/MarvKalani/k-lani-desktop/main/programme/pinball/soundtrack-dnb.mjs",
+        "music-funk": "https://raw.githubusercontent.com/MarvKalani/k-lani-desktop/main/programme/pinball/soundtrack-funk.mjs",
+        "music-eurobeat": "https://raw.githubusercontent.com/MarvKalani/k-lani-desktop/main/programme/pinball/soundtrack-eurobeat.mjs",
+        "music-swing": "https://raw.githubusercontent.com/MarvKalani/k-lani-desktop/main/programme/pinball/soundtrack-swing.mjs"
+      },
+      "start": {"export": "start", "args": ["$screen", "$parts", "$host"]},
+      "stop": "stop",
+      "permissions": {"folder": "Pinball"},
+      "window": {"width": 660, "height": 840},
+      "background": "#060812"
+    },
+    {
+      "format": 1,
+      "name": "Excalidraw",
+      "category": "Grafik",
+      "icon": "EX",
+      "description": "Whiteboard und Skizzen wie von Hand gezeichnet",
+      "author": "Excalidraw, Ausgabe von Zsolt Viczián, Oberfläche K-LANI",
+      "license": "MIT",
+      "homepage": "https://github.com/zsviczian/excalidraw",
+      "translations": {
+        "en": {"Whiteboard und Skizzen wie von Hand gezeichnet": "Whiteboard with a hand-drawn look", "Excalidraw, Ausgabe von Zsolt Viczián, Oberfläche K-LANI": "Excalidraw, edition by Zsolt Viczián, interface by K-LANI"},
+        "fr": {"Whiteboard und Skizzen wie von Hand gezeichnet": "Tableau blanc au style dessiné à la main", "Excalidraw, Ausgabe von Zsolt Viczián, Oberfläche K-LANI": "Excalidraw, édition de Zsolt Viczián, interface K-LANI"},
+        "es": {"Whiteboard und Skizzen wie von Hand gezeichnet": "Pizarra con aspecto de dibujo a mano", "Excalidraw, Ausgabe von Zsolt Viczián, Oberfläche K-LANI": "Excalidraw, edición de Zsolt Viczián, interfaz de K-LANI"}
+      },
+      "source": "https://raw.githubusercontent.com/MarvKalani/k-lani-desktop/main/programme/excalidraw/excalidraw.mjs",
+      "parts": {"excalidraw": "https://cdn.jsdelivr.net/npm/@zsviczian/excalidraw/dist/obsidian/excalidraw.production.min.js", "styles": "https://cdn.jsdelivr.net/npm/@zsviczian/excalidraw/dist/obsidian/excalidraw.production.min.css", "react": "https://esm.sh/react", "react-dom": "https://esm.sh/react-dom/profiling"},
+      "start": {"export": "start", "args": ["$screen", "$parts", "$host"]},
+      "open": {"accept": ".excalidraw", "maxBytes": 67108864, "call": "open", "args": ["$file"]},
+      "stop": "stop",
+      "permissions": {"folder": "Excalidraw", "download": true},
+      "window": {"width": 1080, "height": 700},
+      "background": "#ffffff"
+    }
+  ]
+}

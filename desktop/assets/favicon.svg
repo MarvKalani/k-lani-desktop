@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+ <defs><linearGradient id="a" x2=".4" y2="1"><stop stop-color="#33549c"/><stop offset=".55" stop-color="#6b4a86"/><stop offset="1" stop-color="#e5785f"/></linearGradient></defs>
+ <rect width="64" height="64" rx="15" fill="url(#a)"/>
+ <path fill="#fff" d="M14 16h11v32H14zM28 29 40 16h14L41 31l14 17H41L28 34z"/>
+</svg>

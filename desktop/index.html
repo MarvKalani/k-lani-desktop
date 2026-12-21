@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>K-LANI Desktop</title>
+  <link rel="icon" href="./assets/favicon.png" sizes="192x192" type="image/png">
+  <link rel="icon" href="./assets/favicon.svg" sizes="any" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/app-touch.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="theme-color" content="#101932">
+  <link rel="preload" href="./assets/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/abendsee.webp" as="image">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./hintergrund.css">
+  <script defer src="./first-paint.js"></script>
+  <link rel="modulepreload" href="./desktop.js">
+  <link rel="modulepreload" href="./i18n.js">
+  <link rel="modulepreload" href="./catalog.js">
+  <link rel="modulepreload" href="./opfs.js">
+  <link rel="modulepreload" href="./zip.js">
+  <link rel="modulepreload" href="./storage.js">
+  <link rel="modulepreload" href="./session.js">
+  <link rel="modulepreload" href="./offline.js">
+  <link rel="modulepreload" href="./apps.js">
+  <link rel="modulepreload" href="./legal.js">
+  <link rel="modulepreload" href="./recent.js">
+  <link rel="modulepreload" href="./workspace.js">
+  <link rel="modulepreload" href="./access.js">
+  <link rel="modulepreload" href="./craft-files.js">
+  <link rel="modulepreload" href="./webmcp.js">
+  <link rel="modulepreload" href="./assistant.js">
+  <link rel="modulepreload" href="./voice.js">
+  <link rel="modulepreload" href="./dictation.js">
+</head>
+<body>
+  <canvas id="wall-layer" aria-hidden="true" hidden></canvas>
+  <header class="menubar">
+    <button class="brand" translate="no" popovertarget="controls" title="K-LANI · System"><img src="./assets/mark.svg" alt="K-LANI"><span>Desktop<small id="version"></small></span></button>
+    <button id="start-button" popovertarget="start-menu">Apps <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button class="wide" data-open="sys-explorer">Dateien</button>
+    <button class="wide" popovertarget="windows-menu">Fenster</button>
+    <button class="wide" popovertarget="help-menu">Hilfe</button>
+    <span class="spacer"></span>
+    <button id="access-trigger" popovertarget="access" aria-label="Zugriffe auf dein Gerät" title="Zugriffe auf dein Gerät"></button>
+    <button class="wide runtime" popovertarget="controls" title="Laufzeit und WebMCP"><span class="signal" id="runtime-light"></span>WASM</button>
+    <button id="ai-trigger" title="K-LANI Link · WordCraft" aria-label="K-LANI Link öffnen">
+      <svg viewBox="0 0 24 24"><path d="M10 3c1 6 2 7 8 8-6 1-7 2-8 9-1-7-2-8-8-9 6-1 7-2 8-8ZM19 2v5m-2.5-2.5h5"/></svg>KI
+    </button>
+    <button type="button" id="voice-trigger" aria-label="Direkt diktieren" title="Diktat starten oder stoppen (Strg + Alt + Leertaste)" aria-keyshortcuts="Control+Alt+Space" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-3 0h6"/></svg>
+    </button>
+    <button type="button" id="voice-options" aria-label="Spracheinstellungen und Sprachbefehle" title="Sprachbefehle, Vorschau und Einstellungen" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <button popovertarget="start-menu" aria-label="Apps suchen" title="Apps suchen (Strg + K)">
+      <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+    </button>
+    <button id="fullscreen" class="wide" aria-label="Vollbild" title="Vollbild">
+      <svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
+    </button>
+    <button popovertarget="controls" aria-label="Kontrollzentrum" title="Kontrollzentrum">
+      <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="6" rx="3"/><rect x="2" y="14" width="20" height="6" rx="3"/><path d="M7 7h.1M17 17h.1" stroke-width="3"/></svg>
+    </button>
+    <button id="logout" aria-label="Sperren" title="Sperren und abmelden">
+      <svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+    </button>
+    <button id="tray-clock-btn" popovertarget="calendar-flyout"><span class="wide" id="tray-date"></span><span id="tray-time"></span></button>
+  </header>
+  <main class="desktop-stage" id="desktop-stage">
+    <h1 class="visually-hidden">K-LANI Desktop</h1>
+    <button id="clock" popovertarget="calendar-flyout" title="Kalender öffnen">
+      <span id="clock-time"></span><span id="clock-date"></span>
+    </button>
+    <section class="desktop-icons" id="desktop-icons" aria-label="Desktop">
+      <button class="desktop-icon" data-app-id="sys-explorer"><img src="./assets/files.svg" alt="" draggable="false"><span>Dateien</span></button>
+      <button class="desktop-icon" data-app-id="sys-notes"><img src="./assets/notes.svg" alt="" draggable="false"><span>Notizen</span></button>
+      <button class="desktop-icon" data-app-id="sys-calc"><img src="./assets/calc.svg" alt="" draggable="false"><span>Taschenrechner</span></button>
+      <button class="desktop-icon" data-app-id="sys-settings"><img src="./assets/apps.svg" alt="" draggable="false"><span>App-Center</span></button>
+    </section>
+    <div id="boot-notice" role="status" hidden></div>
+    <div id="decision-notice" role="status" hidden>
+      <span></span>
+      <button type="button" class="win-btn"></button>
+      <button type="button" class="win-btn">Später</button>
+    </div>
+    <section class="window-layer" id="window-layer" aria-label="Geöffnete Fenster"></section>
+  </main>
+
+  <section id="lock-screen" aria-labelledby="lock-title" hidden>
+    <h1 id="lock-title">Gesperrt</h1>
+    <p id="lock-note" role="status"></p>
+    <button type="button" id="lock-again" class="win-btn win-btn-primary" hidden>Erneut versuchen</button>
+  </section>
+
+  <nav class="dock" aria-label="Dock">
+    <button class="dock-item" data-label="Alle Apps" popovertarget="start-menu"><img src="./assets/launcher.svg" alt="Alle Apps"></button>
+    <div id="dock-pins">
+      <button class="dock-item" data-app-id="wordcraft" data-label="WordCraft" aria-label="WordCraft"><img src="./assets/app-icons/wordcraft-96505c7153c1b8a7e0cf0f90353fae669f4ed9de5524ba50ba99af79003cff43.png" alt="" draggable="false"></button>
+      <button class="dock-item" data-app-id="gridcraft" data-label="GridCraft" aria-label="GridCraft"><img src="./assets/app-icons/gridcraft-01ef35442b8d466b52068fda67ab740309321c8bc813b62b9207dfc4116208e7.png" alt="" draggable="false"></button>
+      <button class="dock-item" data-app-id="deckcraft" data-label="DeckCraft" aria-label="DeckCraft"><img src="./assets/app-icons/deckcraft-1bf98b43bb0b21cb038ce063e71b9922e7f48c10d5b99afd046aa6c30642ca69.png" alt="" draggable="false"></button>
+      <button class="dock-item" data-app-id="pdfcraft" data-label="PdfCraft" aria-label="PdfCraft"><img src="./assets/app-icons/pdfcraft-1933bbeaea290497facd328e917dafcc433d0c0caa9f1e207aa45ac1e430898c.png" alt="" draggable="false"></button>
+      <button class="dock-item" data-app-id="photocraft" data-label="PhotoCraft" aria-label="PhotoCraft"><img src="./assets/app-icons/photocraft-f1afe9ccdb125a34089babecb6c1533f3fbf41ddffe81e0856f158c5b5fb9389.png" alt="" draggable="false"></button>
+      <button class="dock-item" data-app-id="vectorcraft" data-label="VectorCraft" aria-label="VectorCraft"><img src="./assets/app-icons/vectorcraft-47f2061e3683ba8e7241c4783ca02207d29dfef0a7c94cd0eb8ea0a88dfc0b1e.png" alt="" draggable="false"></button>
+      <button class="dock-item" data-app-id="filmcraft" data-label="FilmCraft" aria-label="FilmCraft"><img src="./assets/app-icons/filmcraft-7ca8adb57a34d1f4bff8c7e976ac5fe73e69a89b4268d15b3b861c7e51c45a74.png" alt="" draggable="false"></button>
+      <button class="dock-item" data-app-id="soundcraft" data-label="SoundCraft" aria-label="SoundCraft"><img src="./assets/app-icons/soundcraft-0e7f4f83d82f5539530f62f85ccf8717dcc00c6d25a3dba57e2a65111e3b248b.png" alt="" draggable="false"></button>
+    </div>
+    <div id="taskbar-windows"></div>
+    <button class="dock-item" data-label="Kontrollzentrum" popovertarget="controls"><img src="./assets/settings.svg" alt="Kontrollzentrum"></button>
+  </nav>
+
+  <a class="kofi-link" href="https://ko-fi.com/mkalani" target="_blank" rel="noopener noreferrer"
+     aria-label="Marvin auf Ko-fi unterstützen (neuer Tab)" title="Marvin auf Ko-fi unterstützen">
+    <img src="./assets/kofi.avif" alt="" width="34" height="34">
+    <span>Ko-fi</span>
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M4 4h8v8"/></svg>
+  </a>
+
+  <div popover id="controls" class="menu-panel">
+    <strong>K-LANI Desktop</strong>
+    <div class="system-info">
+      <span id="runtime"></span>
+      <span id="webmcp"></span>
+      <span id="tray-apps-status"></span>
+      <span id="tray-storage"></span>
+    </div>
+    <button id="tray-updates-btn">App-Center öffnen</button>
+    <button id="install-desktop" hidden>Als App installieren</button>
+    <button id="wall-open" popovertarget="wall-picker">Hintergrund …</button>
+    <button id="tray-theme-btn">Darstellung wechseln</button>
+    <label class="menu-choice"><span>Sprache</span><select id="language" class="win-input" translate="no"><option value="de">Deutsch</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option></select></label>
+    <button id="toggle-clock">Uhr ausblenden</button>
+    <button id="tray-impressum-btn">Impressum</button>
+    <button id="tray-privacy-btn">Datenschutz &amp; Lizenzen</button>
+  </div>
+  <div popover id="access" class="menu-panel" aria-label="Zugriffe auf dein Gerät">
+    <strong>Zugriffe auf dein Gerät</strong>
+    <div id="access-rows"></div>
+    <p id="access-problem" role="status" hidden></p>
+    <details id="access-more">
+      <summary>Erlaubnis im Browser entziehen</summary>
+      <p>„Trennen“ und „Vergessen“ löschen den Verweis auf den Ordner im Desktop. Die Erlaubnis selbst verwaltet dein Browser:</p>
+      <ol id="access-guide"></ol>
+      <p>Den vollständigen Pfad eines Ordners verrät der Browser dem Desktop nicht, nur den Namen.</p>
+    </details>
+    <strong>Dein Browser</strong>
+    <div id="access-browser" hidden></div>
+    <div id="access-abilities"></div>
+  </div>
+  <div id="wall-picker" popover="auto" aria-labelledby="wall-title">
+    <header><strong id="wall-title">Hintergrund</strong>
+      <button type="button" class="win-btn" popovertarget="wall-picker" popovertargetaction="hide">Fertig</button>
+    </header>
+    <div class="wall-scenes">
+      <button data-wall="lake"><i></i>Abendsee</button>
+      <button data-wall="polar"><i></i>Nordlicht</button>
+      <button data-wall="rose"><i></i>Abendrot</button>
+    </div>
+    <label class="wall-motion"><input type="checkbox" id="wall-motion"><span>Bewegung</span></label>
+    <p id="wall-reduced" hidden>Bewegung ist im System reduziert.</p>
+    <div class="wall-source">
+      <button class="win-btn" data-wall="color">Einfarbig</button>
+      <input type="color" id="wall-color" aria-label="Hintergrundfarbe" value="#193861">
+      <button class="win-btn" id="wall-browse">Bild wählen …</button>
+      <input type="file" id="wall-file" accept="image/png,image/jpeg,image/webp,image/avif" hidden>
+    </div>
+    <div class="wall-source" id="wall-local" hidden>
+      <button class="win-btn" data-wall="photo">Mein Bild</button>
+      <button class="win-btn" id="wall-remove">Bild entfernen</button>
+    </div>
+    <p id="wall-message" role="status">Die Auswahl bleibt in diesem Browser.</p>
+  </div>
+  <div popover id="windows-menu" class="menu-panel">
+    <button id="show-desktop">Schreibtisch zeigen</button>
+    <button id="tile-windows">Fenster nebeneinander</button>
+    <div id="window-list"></div>
+  </div>
+  <div popover id="help-menu" class="menu-panel">
+    <strong>Schnellstart</strong>
+    <p>Mit <kbd>Strg</kbd> + <kbd>K</kbd> findest du alle Apps. Programme, die noch nicht installiert sind, lädt ein Klick in deinen Browser.</p>
+    <p>Mit einem Rechtsklick im Dock kannst du App-Details und Updates aufrufen. Ein Doppelklick auf die Titelleiste vergrößert das Fenster.</p>
+    <p>Der Desktop startet auch ohne Internet. Als App installierst du ihn im Kontrollzentrum, auf iPhone und iPad über „Teilen“ und „Zum Home-Bildschirm“.</p>
+    <button data-open="sys-legal">Recht &amp; Info</button>
+  </div>
+  <span class="menu-anchor" id="desktop-menu-anchor"></span>
+  <div id="icon-context-menu" popover="auto" class="win-popover-menu" aria-label="App-Aktionen">
+    <div focusgroup="menu nomemory" id="icon-context-list"></div>
+  </div>
+
+  <div id="start-menu" popover="auto" class="start-menu" aria-label="Alle Apps">
+    <div class="start-header">
+      <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+      <input type="search" id="start-search" placeholder="Apps und eigene Programme suchen" aria-label="Apps durchsuchen" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="start-hits">
+      <kbd>Esc</kbd>
+    </div>
+    <div class="app-scroll" id="start-results" hidden>
+      <div class="start-section-row"><strong id="start-count" role="status"></strong></div>
+      <div id="start-hits" role="listbox" aria-label="Suchergebnisse"></div>
+      <p class="start-ext-note" id="start-empty" hidden>Nichts gefunden. <button type="button" class="win-btn" id="start-clear">Suche löschen</button> <button type="button" class="win-btn win-btn-primary" id="start-open-center">Im App-Center suchen</button></p>
+    </div>
+    <div class="app-scroll" id="start-home">
+      <div class="start-pinned-grid" id="start-pinned"></div>
+      <section id="start-mine-section" hidden>
+        <div class="start-section-row">
+          <strong>Meine Apps</strong>
+        </div>
+        <div class="start-ext-list" id="start-mine"></div>
+      </section>
+      <div class="start-section-row" id="start-own-row" hidden>
+        <strong>Eigene Programme</strong>
+        <button type="button" id="create-program" class="win-btn">✧ Mit KI erstellen</button>
+      </div>
+      <div id="my-programs"></div>
+    </div>
+    <footer class="start-footer">
+      <button type="button" id="extensions-all">Alles im App-Center ansehen →</button>
+      <span id="start-storage-info"></span>
+    </footer>
+  </div>
+
+  <!-- Calendar & Clock Flyout -->
+  <div id="calendar-flyout" popover="auto" class="calendar-flyout" aria-label="Datum und Kalender">
+    <div class="cal-header">
+      <strong id="cal-time-large">--:--:--</strong>
+      <span id="cal-date-full">---</span>
+    </div>
+    <div class="cal-nav">
+      <button type="button" class="win-btn win-btn-sm" id="cal-prev" aria-label="Vorheriger Monat">‹</button>
+      <span id="cal-month-label">Monat</span>
+      <button type="button" class="win-btn win-btn-sm" id="cal-next" aria-label="Nächster Monat">›</button>
+    </div>
+    <div class="cal-grid" id="cal-grid"></div>
+  </div>
+
+  <dialog id="ai-dialog" aria-labelledby="ai-title">
+    <header><h1 id="ai-title">K-LANI Link</h1><button class="win-ctrl-btn" id="ai-close" aria-label="Schließen">×</button></header>
+    <div id="ai-pairing">
+      <strong>Eigenes Modell verbinden</strong>
+      <p>Starte den lokalen Adapter auf diesem Rechner. Gib nur seinen Einmalcode ein. Der API-Schlüssel bleibt im Adapter.</p>
+      <details class="adapter-guide"><summary>Woher bekomme ich den Code?</summary>
+        <ol><li>Verbinde deinen <a href="https://github.com/MarvKalani/k-lani-link/blob/main/QUICKSTART.md" target="_blank" rel="noopener noreferrer">k-lani-link-Client</a> mit dem Modellrechner.</li>
+        <li>Den lokalen Adapter <code>link-adapter.mjs</code> aus <a href="https://github.com/MarvKalani/k-lani-link" target="_blank" rel="noopener noreferrer">k-lani-link</a> mit Node.js 22 oder neuer ausführen. Er wird mit k-lani-link aktualisiert, nicht mit den Desktop.</li></ol>
+        <code>node link-adapter.mjs /Pfad/zur/client.toml</code>
+        <p>Ersetze den Pfad durch die lokale Konfigurationsdatei. Der Code im Terminal ist fünf Minuten gültig. Erlaube bei Bedarf den lokalen Netzwerkzugriff.</p>
+      </details>
+      <div class="ai-row"><input class="win-input" id="ai-code" type="password" maxlength="64" autocomplete="off" placeholder="Einmalcode" aria-label="Einmalcode"><button id="ai-pair" class="win-btn win-btn-primary">Verbinden</button></div>
+    </div>
+    <div id="ai-connected" hidden class="ai-row"><select id="ai-model" class="win-input" aria-label="Modell"></select><button class="win-btn" id="ai-disconnect">Trennen</button></div>
+    <label for="ai-prompt">Auftrag an dein Modell</label>
+    <div id="ai-program-info" hidden>Beschreibe dein Programm. Die KI kann Apps starten, WordCraft-Dokumente schreiben und GridCraft-Tabellen erstellen. Du prüfst den Code vor dem Start und bestätigst die konkreten Aktionen.</div>
+    <div id="ai-context" hidden><label><input id="ai-share" type="checkbox"> <span id="ai-share-label">Code mitsenden</span></label>
+    <details><summary>Quelltext anzeigen</summary><pre id="ai-source" translate="no"></pre></details></div>
+    <textarea id="ai-prompt" class="win-input" rows="3" maxlength="10000" spellcheck="false" placeholder="Formuliere eine kurze Einladung zur Produktdemo …"></textarea>
+    <div class="ai-row"><span id="ai-status" role="status">Nur dein Auftrag wird an das gewählte Modell gesendet.</span><button class="win-btn" id="ai-cancel" hidden>Stopp</button><button class="win-btn" id="ai-send">Entwurf erstellen</button></div>
+    <label for="ai-draft">Vorschau</label>
+    <textarea class="win-input" id="ai-draft" rows="6" spellcheck="false" maxlength="50000" placeholder="Entwurf prüfen oder eigenen Text einfügen …"></textarea>
+    <label id="ai-target-label" for="ai-target">Ziel in WordCraft</label>
+    <div class="ai-row"><select id="ai-target" class="win-input"><option value="new">Neues Dokument</option><option value="current">Aktuelles Dokument</option></select><button class="win-btn win-btn-primary" id="ai-insert">In WordCraft einfügen</button></div>
+  </dialog>
+  <div id="dictation-bar" popover="manual" hidden>
+    <span id="dictation-state" role="status" aria-live="polite"></span>
+    <button type="button" id="dictation-stop">Stopp</button>
+  </div>
+  <dialog id="voice" aria-labelledby="voice-title">
+    <h1 id="voice-title">Spracheingabe</h1>
+    <p>Direkt diktieren mit dem Mikrofon oder <kbd>Strg + Alt + Leertaste</kbd>. Hier kannst du die Erkennung wählen oder mit Vorschau sprechen.</p>
+    <div class="voice-modes" role="group" aria-label="Art der Spracheingabe">
+      <button type="button" id="voice-command">Sprachbefehl</button>
+      <button type="button" id="voice-dictate">Diktat</button>
+    </div>
+    <p id="voice-help"></p>
+    <select id="voice-document" class="win-input" aria-label="Ziel des Diktats" hidden></select>
+    <div class="voice-local">
+      <label for="voice-engine">Spracherkennung · Deutsch</label>
+      <select class="win-input" id="voice-engine">
+        <option value="local">Nur auf diesem Gerät</option>
+        <option value="browser">Browser / Chrome · ggf. online</option>
+      </select>
+      <p id="voice-privacy"></p>
+      <p id="voice-state" role="status" aria-live="polite"></p>
+      <button type="button" class="win-btn" id="voice-pack" hidden>Deutsches Sprachpaket laden</button>
+      <button type="button" class="win-btn" id="voice-record" hidden>Aufnahme starten</button>
+    </div>
+    <label for="voice-preview">Vorschau</label>
+    <textarea id="voice-preview" class="win-input" spellcheck="false" autocapitalize="off" autocomplete="off" rows="3" placeholder="Hier kannst du das Ergebnis korrigieren."></textarea>
+    <p id="voice-effect" role="status"></p>
+    <div class="dialog-actions">
+      <button type="button" id="voice-cancel" class="win-btn">Abbrechen</button>
+      <button type="button" id="voice-apply" class="win-btn win-btn-primary" disabled>Ausführen</button>
+    </div>
+  </dialog>
+
+  <dialog id="voice-permission" aria-labelledby="voice-warning" aria-describedby="voice-disclosure">
+    <h1 id="voice-warning">Online-Erkennung zulassen?</h1>
+    <div id="voice-disclosure">
+      <p>Dein Browser kann deine Stimme und den gesprochenen Inhalt zur Erkennung an seinen Anbieter übertragen. <strong>Bei Chrome kann Google deine Aufnahme erhalten und verarbeiten.</strong></p>
+      <p>Die Übertragung beginnt möglicherweise schon beim Sprechen. Sprich keine vertraulichen Daten ein.</p>
+      <p id="voice-where"></p>
+      <p>Mit „OK“ stimmst du dem für diese eine Aufnahme zu. Du kannst sie jederzeit stoppen oder stattdessen die lokale Erkennung wählen.</p>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="win-btn" id="voice-decline" autofocus>Abbrechen</button>
+      <button type="button" class="win-btn win-btn-primary" id="voice-accept">OK, Aufnahme starten</button>
+    </div>
+  </dialog>
+
+  <!-- Native Modal Dialogs -->
+  <dialog id="install-dialog" aria-labelledby="install-dialog-title" closedby="none">
+    <h1 id="install-dialog-title">App wird von GitHub geladen…</h1>
+    <div class="dialog-body">
+      <div class="install-meta">
+        <img id="install-dialog-icon" src="" alt="" width="48" height="48">
+        <div>
+          <strong id="install-dialog-name">App</strong>
+          <div id="install-dialog-repo" class="muted-line">storytold/…</div>
+        </div>
+      </div>
+      <p id="install-space" class="storage-inline" aria-live="polite"></p>
+      <p id="install-dialog-status">Prüfe neuestes Release auf GitHub…</p>
+      <progress id="install-dialog-progress" value="0" max="100"></progress>
+      <p id="install-dialog-bytes" class="muted-line"></p>
+    </div>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" value="close" id="install-dialog-close" class="win-btn" autofocus>Schließen</button>
+    </form>
+  </dialog>
+
+  <dialog id="details-dialog" aria-labelledby="details-dialog-title" closedby="any">
+    <h1 id="details-dialog-title">App-Eigenschaften</h1>
+    <div class="dialog-body">
+      <div class="install-meta">
+        <img id="details-dialog-icon" src="" alt="" width="48" height="48">
+        <div>
+          <strong id="details-dialog-name">App</strong>
+          <div id="details-dialog-tagline" class="muted-line"></div>
+        </div>
+      </div>
+      <dl class="details-list" id="details-dialog-list"></dl>
+      <div id="details-dialog-check"></div>
+    </div>
+    <form method="dialog" class="dialog-actions" id="details-dialog-actions">
+      <button type="submit" value="close" class="win-btn" autofocus>Schließen</button>
+    </form>
+  </dialog>
+
+  <dialog id="icon-dialog" aria-labelledby="icon-dialog-title" closedby="any">
+    <h1 id="icon-dialog-title">Symbol ändern</h1>
+    <div class="dialog-body">
+      <div class="install-meta">
+        <img id="icon-dialog-image" src="" alt="" width="64" height="64">
+        <strong id="icon-dialog-name"></strong>
+      </div>
+      <p>Wähle ein Bild von deinem Gerät, füge eines aus der Zwischenablage ein oder zieh es hierher. Es bleibt in diesem Browser. Ob du das Bild verwenden darfst, klärst du selbst.</p>
+      <p id="icon-dialog-note" class="muted-line" role="status"></p>
+      <input type="file" id="icon-dialog-file" accept="image/*,.ico" hidden>
+    </div>
+    <form method="dialog" class="dialog-actions">
+      <button type="button" id="icon-dialog-original" class="win-btn" hidden>Original wiederherstellen</button>
+      <button type="submit" value="close" class="win-btn">Schließen</button>
+      <button type="button" id="icon-dialog-choose" class="win-btn win-btn-primary" autofocus>Bild auswählen …</button>
+    </form>
+  </dialog>
+
+  <dialog id="confirm-dialog" aria-labelledby="confirm-dialog-title" closedby="closerequest">
+    <h1 id="confirm-dialog-title">Bestätigen</h1>
+    <p id="confirm-dialog-msg" class="dialog-body"></p>
+    <div id="confirm-dialog-choices" class="dialog-choices"></div>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" value="cancel" class="win-btn" autofocus>Abbrechen</button>
+      <button type="submit" value="ok" id="confirm-dialog-ok" class="win-btn win-btn-primary">Bestätigen</button>
+    </form>
+  </dialog>
+
+  <dialog id="prompt-dialog" aria-labelledby="prompt-dialog-title" closedby="closerequest">
+    <h1 id="prompt-dialog-title">Eingabe</h1>
+    <form method="dialog" class="dialog-body">
+      <label for="prompt-dialog-input" id="prompt-dialog-label">Name:</label>
+      <input type="text" id="prompt-dialog-input" class="win-input" autofocus>
+      <div class="dialog-actions">
+        <button type="submit" value="cancel" class="win-btn">Abbrechen</button>
+        <button type="submit" value="ok" class="win-btn win-btn-primary">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="openwith-dialog" aria-labelledby="openwith-dialog-title" closedby="closerequest">
+    <h1 id="openwith-dialog-title">Datei öffnen</h1>
+    <p id="openwith-dialog-msg" class="dialog-body"></p>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" value="cancel" class="win-btn" autofocus>Abbrechen</button>
+      <button type="submit" value="builtin" class="win-btn">Mit Bordmittel öffnen</button>
+      <button type="submit" value="install" id="openwith-dialog-install" class="win-btn win-btn-primary">Craft WASM laden &amp; öffnen</button>
+    </form>
+  </dialog>
+
+  <dialog id="pick-file-dialog" class="picker-dialog" aria-labelledby="pick-file-title" closedby="closerequest">
+    <h1 id="pick-file-title">Datei aus Explorer in App laden</h1>
+    <div class="dialog-body">
+      <div class="recent-list" id="picker-recent" hidden></div>
+      <div class="picker-toolbar">
+        <button type="button" id="pick-file-up" class="win-btn win-btn-sm">↑ Hoch</button>
+        <div id="pick-file-path" class="explorer-path">OPFS</div>
+        <button type="button" id="pick-file-source-toggle" class="win-btn win-btn-sm" hidden>PC-Ordner</button>
+      </div>
+      <div class="picker-quick-row">
+        <button type="button" class="win-btn win-btn-sm" data-quick="">Stamm</button>
+        <button type="button" class="win-btn win-btn-sm" data-quick="Dokumente" translate="no">Dokumente</button>
+        <button type="button" class="win-btn win-btn-sm" data-quick="Tabellen" translate="no">Tabellen</button>
+        <button type="button" class="win-btn win-btn-sm" data-quick="Bilder" translate="no">Bilder</button>
+        <button type="button" class="win-btn win-btn-sm" data-quick="Notizen" translate="no">Notizen</button>
+      </div>
+      <div class="picker-list" id="pick-file-list" role="listbox" aria-label="Dateien und Ordner"></div>
+    </div>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" value="cancel" class="win-btn" autofocus>Abbrechen</button>
+      <button type="submit" value="ok" id="pick-file-confirm" class="win-btn win-btn-primary" disabled>In App laden</button>
+    </form>
+  </dialog>
+
+  <dialog id="choose-app-dialog" aria-labelledby="choose-app-title" closedby="closerequest">
+    <h1 id="choose-app-title">Öffnen mit …</h1>
+    <div class="dialog-body">
+      <p id="choose-app-msg" class="muted-line"></p>
+      <div id="choose-app-list" class="choose-app-list"></div>
+      <label id="choose-app-always-row"><input type="checkbox" id="choose-app-always"> <span id="choose-app-always-label"></span></label>
+    </div>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" value="cancel" class="win-btn" autofocus>Schließen</button>
+    </form>
+  </dialog>
+
+  <script type="module" src="./desktop.js"></script>
+  <script type="module" src="./hintergrund.js"></script>
+</body>
+</html>

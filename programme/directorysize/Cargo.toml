@@ -1,0 +1,24 @@
+[package]
+name = "directorysize-web"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+authors = ["Marvin Kalani"]
+repository = "https://github.com/MarvKalani/k-lani-desktop"
+description = "K-LANI DirectorySize for the K-LANI Desktop: folder tree, rings and explanations as WebAssembly"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+dirsize-core = { git = "https://github.com/MarvKalani/k-lani-directorysize", rev = "479dcbb" }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[workspace]

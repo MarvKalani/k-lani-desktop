@@ -1,0 +1,297 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob: data:; style-src 'unsafe-inline' blob:; font-src data: blob:; worker-src blob:; img-src blob: data:; media-src blob: data:; connect-src data: blob:; frame-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<title>Externe Komponente</title>
+<style>
+body{color-scheme:light dark;margin:0;font:14px system-ui}
+#screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;outline:none}
+#hint{position:fixed;inset:0;display:grid;place-content:center;padding:24px;text-align:center;line-height:1.6;pointer-events:none;white-space:pre-line}
+#hint[hidden]{display:none}
+</style>
+</head><body><div id="screen" tabindex="0"></div><div id="hint" hidden></div><script>
+// One scope, so that a complete HTML program can use any names.
+(()=>{
+'use strict';
+// Generic interpreter for installation guides (format 1). This page runs on an
+// opaque origin without cookies, storage, network or any desktop API. It only
+// knows the bytes and the guide the desktop sends once, plus single files the
+// user picks later. Desktop functions exist only as requests ($host) that the
+// desktop checks against the permissions the user granted at installation.
+function moduleWorker(){
+  const send=postMessage.bind(self);
+  const describe=value=>{
+    if(value===undefined)return 'Fertig.';
+    if(typeof value==='string')return value.slice(0,25000);
+    try{return JSON.stringify(value,(_,v)=>typeof v==='bigint'?String(v):v,2).slice(0,25000)}catch{return String(value).slice(0,25000)}
+  };
+  let api;
+  for(const name of ['log','warn','info','error'])console[name]=(...args)=>send({log:args.map(describe).join(' ').slice(0,2000)});
+  self.onmessage=async({data})=>{
+    try {
+      if(data.bytes){
+        if(data.type==='wasm'){
+          const mod=await WebAssembly.compile(data.bytes);
+          const imports=WebAssembly.Module.imports(mod);
+          if(imports.some(x=>x.module!=='env'||x.name!=='abort'||x.kind!=='function'))throw Error('Diese WASM-Datei benötigt zusätzliche Imports wie '+imports.slice(0,3).map(i=>i.module+'.'+i.name).join(', ')+'.');
+          api=(await WebAssembly.instantiate(mod,{env:{abort(){throw Error('WASM-Abbruch')}}})).exports;
+        }else{
+          const source=URL.createObjectURL(new Blob([data.bytes],{type:'text/javascript'}));
+          try{api=await import(source);}finally{URL.revokeObjectURL(source)}
+        }
+        const names=Object.keys(api).filter(key=>typeof api[key]==='function').slice(0,400);
+        send({names});
+      }else if(api && Object.hasOwn(api,data.fn) && typeof api[data.fn]==='function'){
+        send({result:describe(await api[data.fn](...data.args))});
+      }
+    }catch(error){send({error:String(error).slice(0,400)});}
+  };
+}
+
+const screen=document.getElementById('screen'),hint=document.getElementById('hint');
+const nameOk=n=>typeof n==='string'&&/^[A-Za-z_$][\w$]{0,63}$/.test(n)&&!['__proto__','constructor','prototype','then'].includes(n);
+function fill(value,ctx,depth=0){
+  if(depth>5)throw Error('Argumente zu tief verschachtelt.');
+  if(typeof value==='string'&&value.startsWith('$')){
+    if(!Object.hasOwn(ctx,value))throw Error('Platzhalter '+value.slice(0,20)+' ist hier nicht verfügbar.');
+    return ctx[value];
+  }
+  if(Array.isArray(value))return value.map(v=>fill(v,ctx,depth+1));
+  if(value&&typeof value==='object'){
+    const out={};
+    for(const key of Object.keys(value)){if(!nameOk(key))throw Error('Ungültige Option.');out[key]=fill(value[key],ctx,depth+1);}
+    return out;
+  }
+  return value;
+}
+let worker,lines=0,loaded=false,recipe=null,instance=null,partUrls={};
+// Module workers cannot start on an opaque origin. A classic worker that
+// imports the module works; it queues messages until the module listens.
+function moduleWorkerShim(){
+  const Native=self.Worker;
+  self.Worker=class extends Native{
+    constructor(url,options={}){
+      if(options?.type!=='module'){super(url,options);return;}
+      const boot='const q=[],k=e=>q.push(e);addEventListener("message",k);import('+JSON.stringify(String(url))+').then(()=>{removeEventListener("message",k);for(const e of q)dispatchEvent(new MessageEvent("message",{data:e.data,ports:[...e.ports]}));},e=>setTimeout(()=>{throw e}));';
+      const src=URL.createObjectURL(new Blob([boot],{type:'text/javascript'}));
+      super(src,{name:options.name});
+      setTimeout(()=>URL.revokeObjectURL(src),60000);
+    }
+  };
+}
+const types={js:'text/javascript',wasm:'application/wasm',css:'text/css'};
+function makeParts(parts){
+  const out={};
+  for(const name of Object.keys(parts||{})){
+    if(!/^[a-z][a-z0-9-]{0,31}$/.test(name)||!(parts[name]?.bytes instanceof ArrayBuffer))continue;
+    out[name]=URL.createObjectURL(new Blob([parts[name].bytes],{type:types[parts[name].type]||'application/octet-stream'}));
+  }
+  return Object.freeze(out);
+}
+let language='de',i18n=null,ownTexts=null;
+const languageListeners=[];
+function applyLanguage(){
+  document.documentElement.lang=language;
+  if(ownTexts&&i18n)i18n.useTexts(language,language==='de'?null:ownTexts[language]||ownTexts.en||null);
+}
+let sequence=0;
+const waiting=new Map();
+function ask(method,...args){
+  return new Promise((resolve,reject)=>{
+    const id=++sequence;
+    waiting.set(id,{resolve,reject});
+    send({host:{id,method,args}});
+  });
+}
+function hostApi(granted={}){
+  const api={
+    // Language of the desktop. translate() takes {en:{"German text":"…"}, fr:{…}} and
+    // keeps the program's window in that language, also when the user switches.
+    get language(){return language;},
+    translate:texts=>{ownTexts=texts;applyLanguage();},
+    t:text=>i18n&&ownTexts?i18n.t(text):text,
+    onLanguage:fn=>{languageListeners.push(fn);},
+    dirty:value=>ask('dirty',!!value),confirm:(title,text)=>ask('confirm',String(title),String(text)),
+    saveFile:(id,bytes)=>ask('saveFile',id,bytes)};
+  // New files next to an opened file (its id) or in the granted folder (null).
+  // Existing files are never touched; the desktop picks a free name.
+  if(granted.beside||granted.folder)api.newFiles=async id=>{
+    const batch=await ask('new.begin',id??null);
+    return Object.freeze({write:(path,bytes)=>ask('new.write',batch,path,bytes)});
+  };
+  if(granted.folder)api.files=Object.freeze({folder:granted.folder,list:()=>ask('files.list'),read:name=>ask('files.read',name),
+    write:(name,bytes,options={})=>ask('files.write',name,bytes,options),pick:()=>ask('files.pick')});
+  if(granted.download)api.download=(name,bytes,type)=>ask('download',name,bytes,type);
+  if(granted.assistant)api.assistant=context=>ask('assistant',context);
+  if(granted.apps)api.apps=Object.freeze({perform:(name,actions)=>ask('apps.perform',name,actions),save:(name,source)=>ask('apps.save',name,source)});
+  return Object.freeze(api);
+}
+function call(name,args=[]){
+  if(!nameOk(name))throw Error('Ungültiger Methodenname.');
+  const fn=instance?.[name];
+  if(typeof fn!=='function')throw Error('Die Komponente hat keine Methode '+name+'.');
+  return fn.apply(instance,args);
+}
+async function startProgram(bytes,parts){
+  moduleWorkerShim();prepareWindow();
+  partUrls=makeParts(parts);
+  const source=URL.createObjectURL(new Blob([bytes],{type:'text/javascript'}));
+  let api;
+  try{api=await import(source);}finally{URL.revokeObjectURL(source);}
+  const {start}=recipe;
+  if(!nameOk(start.export)||!Object.hasOwn(api,start.export)||typeof api[start.export]!=='function')throw Error('Export '+String(start.export).slice(0,64)+' nicht gefunden.');
+  if(typeof recipe.background==='string'&&/^#[0-9a-f]{3,8}$/i.test(recipe.background))document.body.style.background=recipe.background;
+  if(typeof recipe.hint==='string'){hint.textContent=recipe.hint.slice(0,400);hint.hidden=false;}
+  const args=fill(start.args||[],{'$screen':screen,'$parts':partUrls,'$host':hostApi(recipe.permissions)});
+  const target=api[start.export];
+  const result=start.new?new target(...args):await target(...args);
+  instance=result&&(typeof result==='object'||typeof result==='function')?result:api;
+  if(recipe.resize)addEventListener('resize',()=>{try{call(recipe.resize)}catch{}});
+  if(recipe.stop)addEventListener('pagehide',()=>{try{call(recipe.stop)}catch{}});
+}
+const send=message=>parent.postMessage(message,location.origin);
+// A complete program in one HTML file, unchanged. An opaque origin has no
+// storage, so the page gets one that lasts as long as its window. Downloads
+// become requests; a file the user opened in the desktop is saved back there.
+let paged=false,opened=null;
+function memoryStorage(preset={}){
+  const data=new Map(Object.entries(preset));
+  const api={getItem:k=>data.get(String(k))??null,setItem(k,v){data.set(String(k),String(v));},removeItem(k){data.delete(String(k));},
+    clear(){data.clear();},key:i=>[...data.keys()][i]??null};
+  return new Proxy(api,{
+    get:(_,k)=>k==='length'?data.size:Object.hasOwn(api,k)?api[k]:typeof k==='string'?data.get(k):undefined,
+    set:(_,k,v)=>{data.set(String(k),String(v));return true;},
+    has:(_,k)=>data.has(k)||Object.hasOwn(api,k),deleteProperty:(_,k)=>{data.delete(k);return true;},
+    ownKeys:()=>[...data.keys()],getOwnPropertyDescriptor:(_,k)=>data.has(k)?{value:data.get(k),writable:true,enumerable:true,configurable:true}:undefined,
+  });
+}
+// Pages may forbid fetch for their own blobs, so the blobs behind links are kept.
+const nativeFetch=fetch.bind(window),blobs=new Map();
+function keepBlobs(){
+  const create=URL.createObjectURL.bind(URL),revoke=URL.revokeObjectURL.bind(URL);
+  URL.createObjectURL=source=>{const url=create(source);if(source instanceof Blob)blobs.set(url,source);return url;};
+  URL.revokeObjectURL=url=>{blobs.delete(String(url));revoke(url);};
+}
+function saveLink(a){
+  if(!a.hasAttribute('download')||!/^(?:blob|data):/.test(a.href))return false;
+  const name=a.download||'Datei';
+  const blob=blobs.get(a.href);
+  (blob?blob.arrayBuffer():nativeFetch(a.href).then(r=>r.arrayBuffer())).then(async buffer=>{
+    const bytes=new Uint8Array(buffer);
+    let stored;
+    if(opened?.id&&opened.name===name)stored=await ask('saveFile',opened.id,bytes);
+    else if(recipe.permissions?.download)stored=await ask('download',name,bytes,'application/octet-stream');
+    else throw Error('Herunterladen ist nicht freigegeben.');
+    send(stored===false?{unsaved:true}:{stored:true});
+  }).catch(e=>send({error:String(e.message||e).slice(0,300)}));
+  return true;
+}
+// Reading localStorage throws on an opaque origin; many programs do not expect that.
+function prepareWindow(){
+  const own=(target,name,value)=>Object.defineProperty(target,name,{configurable:true,value});
+  // Text is never run as code here. Older builds only ask eval for the global object.
+  const nativeEval=window.eval;
+  own(window,'eval',code=>code==='this'?window:nativeEval(code));
+  own(window,'localStorage',memoryStorage(recipe.start.storage));own(window,'sessionStorage',memoryStorage());own(window,'indexedDB',undefined);
+  own(navigator,'serviceWorker',undefined);
+  Object.defineProperty(document,'cookie',{configurable:true,get:()=>'',set(){}});
+}
+async function startPage(bytes){
+  prepareWindow();keepBlobs();
+  const click=HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click=function(){if(!saveLink(this))click.call(this);};
+  const html=new TextDecoder().decode(bytes);
+  paged=true;
+  document.open();
+  // Opening the document removed all listeners.
+  window.addEventListener('message',receive);
+  document.addEventListener('click',e=>{const a=e.target.closest?.('a[download]');if(a&&saveLink(a))e.preventDefault();},true);
+  const ready=new Promise(resolve=>window.addEventListener('load',resolve,{once:true}));
+  document.write(html);
+  document.close();
+  await Promise.race([ready,new Promise(resolve=>setTimeout(resolve,8000))]);
+}
+function dropFile(file){
+  opened=file;
+  const transfer=new DataTransfer();
+  transfer.items.add(new File([file.bytes],file.name));
+  const target=document.elementFromPoint(innerWidth/2,innerHeight/2)||document.body;
+  for(const type of ['dragenter','dragover','drop'])target.dispatchEvent(new DragEvent(type,{bubbles:true,cancelable:true,dataTransfer:transfer}));
+}
+async function receive(event){
+  if(event.source!==parent||event.origin!==location.origin)return;
+  const data=event.data;
+  if(data?.hostReply&&waiting.has(data.hostReply.id)){
+    const {resolve,reject}=waiting.get(data.hostReply.id);
+    waiting.delete(data.hostReply.id);
+    if(typeof data.hostReply.error==='string')reject(Error(data.hostReply.error));else resolve(data.hostReply.result);
+    return;
+  }
+  if(paged && data?.closing===true){
+    // The same question a browser asks before it closes a page.
+    const leave=document.createEvent('BeforeUnloadEvent');
+    leave.initEvent('beforeunload',false,true);
+    try{window.dispatchEvent(leave);}catch{}
+    send({unsavedChanges:leave.defaultPrevented||!!leave.returnValue});
+    return;
+  }
+  if(loaded && /^[a-z]{2}$/.test(data?.language) && !data.bytes){
+    language=data.language;applyLanguage();
+    for(const fn of languageListeners)try{fn(language);}catch{}
+    return;
+  }
+  if(!loaded && data?.bytes instanceof ArrayBuffer){
+    loaded=true;
+    if((data.type==='js'||data.type==='page') && data.recipe?.start){
+      recipe=data.recipe;
+      if(/^[a-z]{2}$/.test(data.language))language=data.language;
+      if(typeof data.i18n==='string'&&data.i18n){
+        const url=URL.createObjectURL(new Blob([data.i18n],{type:'text/javascript'}));
+        try{i18n=await import(url);}catch{}finally{URL.revokeObjectURL(url);}
+      }
+      document.documentElement.lang=language;
+      try{if(data.type==='page')await startPage(data.bytes);else await startProgram(data.bytes,data.parts);send({mounted:true});}
+      catch(e){send({error:String(e).slice(0,400)});}
+      return;
+    }
+    const url=URL.createObjectURL(new Blob(['('+moduleWorker.toString()+')()'],{type:'text/javascript'}));
+    worker=new Worker(url);
+    URL.revokeObjectURL(url);
+    worker.onerror=e=>send({error:e.message||'Fehler beim Starten.'});
+    worker.onmessage=e=>{
+      if(++lines>180){worker.terminate();send({error:'Ausgabelimit erreicht.'});return;}
+      send(e.data);
+    };
+    worker.postMessage(data,[data.bytes]);
+  }else if((instance||paged) && recipe?.open && data?.file?.bytes instanceof ArrayBuffer && typeof data.file.name==='string'){
+    // Only the single file the user picked in the desktop arrives here.
+    const name=data.file.name.slice(0,200);
+    try{
+      const accept=String(recipe.open.accept).toLowerCase().split(',').map(s=>s.trim());
+      if(!accept.some(ext=>name.toLowerCase().endsWith(ext)))throw Error('Dateityp wird nicht unterstützt ('+recipe.open.accept+').');
+      if(data.file.bytes.byteLength>recipe.open.maxBytes)throw Error('Datei zu groß.');
+      const bytes=new Uint8Array(data.file.bytes);
+      const file=Object.freeze({name,bytes,id:typeof data.file.id==='string'?data.file.id:null,run:data.file.run===true});
+      if(paged)dropFile(file);
+      else await call(recipe.open.call,fill(recipe.open.args||['$bytes'],{'$bytes':bytes,'$name':name,'$screen':screen,'$file':file}));
+      hint.hidden=true;
+      if(recipe.resize)try{call(recipe.resize)}catch{}
+      if(!paged)screen.focus();
+      send(paged?{handed:name}:{opened:name});
+    }catch(e){send({error:String(e).slice(0,400)});}
+  }else if(instance && Array.isArray(data?.files) && recipe?.menu?.[data.menu]){
+    // Files the user chose in the explorer for one of the program's menu entries.
+    const entry=recipe.menu[data.menu];
+    try{
+      const files=data.files.map(f=>Object.freeze({name:String(f.name),path:String(f.path),bytes:new Uint8Array(f.bytes),id:typeof f.id==='string'?f.id:null}));
+      hint.hidden=true;
+      await call(entry.call,fill(entry.args,{'$files':files,'$screen':screen}));
+      screen.focus();
+    }catch(e){send({error:String(e).slice(0,400)});}
+  }else if(worker && typeof data?.fn==='string' && Array.isArray(data.args)){
+    lines=0;
+    worker.postMessage({fn:data.fn,args:data.args});
+  }
+}
+window.addEventListener('message',receive);
+send({ready:true});
+})();
+</script></body></html>

@@ -1,0 +1,84 @@
+.ext-runtime{
+  font:13px/1.5 Inter,system-ui,sans-serif;
+  color:var(--text-color);
+  background:var(--surface-2);
+  width:100%;height:100%;
+  container-type:inline-size;
+}
+.ext-button{border:0;padding:7px 12px;line-height:1.35;font-size:12px;font-weight:540;border-radius:9px;color:inherit;background:var(--surface-3)}
+.ext-button.primary{background:var(--accent-color);color:var(--accent-text)}
+.ext-button:hover{box-shadow:inset 0 0 0 1px var(--accent-color);filter:brightness(.97)}
+.ext-button:disabled{opacity:.55}
+.ext-intro,.ext-muted,.ext-card p,.ext-empty{font-size:12px;color:var(--muted-color);margin:0 0 14px;overflow-wrap:anywhere}
+.ext-filters{margin-bottom:16px;gap:5px}
+.ext-color-0{background:#3466ba}.ext-color-1{background:#0b816c}.ext-color-2{background:#b04938}
+.ext-color-3{background:#774aba}.ext-color-4{background:#935816}.ext-color-5{background:#326b82}
+.ext-status{padding:11px 22px;margin:0;overflow-wrap:anywhere;font-weight:520;background:var(--surface-3);border-top:1px solid var(--border-color)}
+.ext-status.error{color:light-dark(#ad352a,#ffac95)}
+.center-add .ext-form{width:100%;max-width:760px;margin:0}
+.center-add .ext-form>:first-child{margin-top:0}
+.center-add .ext-form>:last-child{margin-bottom:0}
+.center-add .ext-actions,.center-add .ext-examples,.center-add .ext-filters{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+}
+.center-add .ext-actions .ext-field{flex:1 1 200px}
+.center-add .ext-actions .ext-field:nth-child(2){flex:0 1 96px}
+.center-add .ext-field .win-input{width:100%}
+.center-add .ext-pick{margin:2px}
+.center-add .ext-button:not(.ext-pick){min-height:32px}
+.center-add .ext-label{margin:12px 0 6px}
+.ext-field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;flex:1;min-width:0;font-size:12px;font-weight:580}
+.ext-field .win-input{min-width:0;max-width:100%;padding:10px 12px;font-size:13px;line-height:1.5}
+.ext-pick{border-radius:50%;width:26px;height:26px;padding:0;margin:3px}
+.ext-pick.chosen{outline:2px solid var(--text-color);outline-offset:2px}
+.ext-hash{font:11.5px/1.5 monospace;overflow-wrap:anywhere;color:var(--muted-color);margin:5px 0}
+.ext-examples{margin:16px 0;font-size:12px}
+.ext-warn{background:var(--surface-3);border-radius:11px;padding:12px;font-size:12px}
+.ext-file{display:block;text-align:left;width:100%;margin-bottom:4px;overflow-wrap:anywhere}
+.ext-runtime{display:flex;flex-direction:column}
+.ext-info{padding:9px 16px;font-size:12px;background:var(--surface-3);color:var(--muted-color)}
+.ext-runtime .ext-actions:not(:empty){padding:8px 14px;align-items:end;gap:12px}
+.ext-runtime .ext-field{margin:0}
+.ext-runtime .ext-button{padding:8px 13px}
+.ext-output{margin:12px 20px 20px;background:#141d2e;color:#cdf4f2;border-radius:12px;font:13px/1.6 monospace;padding:16px;flex:1;white-space:pre-wrap;overflow:auto;overflow-wrap:anywhere}
+.ext-stage{flex:1;min-height:0}
+.ext-frame{display:block;width:100%;height:100%;border:0;background:#fff}
+@container(max-width:640px){
+ .ext-runtime .ext-field {flex-basis:100%}
+}
+.ext-label{display:block;margin:12px 0 4px;font-size:12px}
+.ext-rights{display:grid;gap:6px;margin:4px 0 8px;font-size:12px;line-height:1.5}
+.ext-rights label{display:flex;gap:9px;align-items:flex-start}
+.ext-rights input{margin:2px 0 0;flex:none}
+.ext-consent{display:flex;margin-bottom:12px;gap:9px;align-items:flex-start;background:var(--surface-3);border-radius:11px;padding:12px;font-size:13px;line-height:1.5}
+.ext-consent input{margin:3px 0 0;flex:none}
+.ext-exposed{border:1px solid var(--border-color);border-radius:11px;margin:4px 0 14px;font-size:12px}
+.ext-exposed>p{margin:0;padding:10px 12px}
+.ext-parts{margin:0 0 8px;padding-left:18px;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+
+.center-add{font:13px/1.5 Inter,system-ui,sans-serif}
+.center-add[aria-busy=true]{cursor:progress}
+.center-add[aria-busy=true] button{pointer-events:none;opacity:.65}
+
+/* Head of the review of a listed program */
+.ext-form{scroll-margin-top:16px}
+.ext-title{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.ext-title h2{margin:0 0 2px;font-size:16px;outline:0}
+.ext-title p{margin:0;font-size:13px;line-height:1.4}
+.ext-meta{font-size:12px;color:var(--muted-color);margin-top:3px;overflow-wrap:anywhere}
+.ext-title-icon{width:44px;height:44px;object-fit:contain;border-radius:22%;flex:none}
+.ext-rights-note{margin:2px 0 8px}
+.ext-rights-none{margin:8px 0 10px}
+.ext-actions-primary{margin:12px 0 10px}
+.ext-hint{font-size:12px;color:var(--muted-color)}
+.ext-more{font-size:12px;margin:8px 0}
+.ext-more summary{cursor:pointer;font-weight:580}
+.ext-more li{overflow-wrap:anywhere}
+.ext-details{border:1px solid var(--border-color);border-radius:11px;padding:9px 12px;margin:10px 0 0;background:var(--surface-3)}
+.ext-details-body{margin-top:10px;padding-top:10px;border-top:1px solid var(--border-color)}
+.ext-details-body>:first-child{margin-top:0}
+.ext-details-body>:last-child{margin-bottom:0}
+.ext-details-body .ext-warn{background:var(--surface-2)}
