@@ -3,7 +3,7 @@
 import { craftOrigin } from './origins.js';
 
 const METHODS = ['commands', 'execute', 'uiInspect', 'docInspect', 'screenshot', 'request'];
-const EVENTS = new Set(['load', 'api', 'field', 'pointerdown', 'pointerup', 'keyup', 'drop', 'focusin', 'open-file', 'voice-key', 'escape', 'missing', 'failed', 'ready']);
+const EVENTS = new Set(['alive', 'load', 'api', 'field', 'pointerdown', 'pointerup', 'keyup', 'drop', 'focusin', 'open-file', 'voice-key', 'escape', 'missing', 'failed', 'ready']);
 
 export const craftPage = (id) => craftOrigin + '/host.html' + (id ? '?app=' + encodeURIComponent(id) : '');
 
@@ -56,8 +56,23 @@ export function connect(frame, onAppMessage = () => {}) {
 // Resolves once the page is there, see start() in craft/host.js.
 export function whenReady(frame) {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('Die Adresse für Craft-Apps antwortet nicht. Prüfe deine Internetverbindung.')), 20000);
-    const done = (run) => (event) => { clearTimeout(timer); run(event); };
+    const unreachable = () => finish(() => reject(new Error('Die Adresse für Craft-Apps antwortet nicht. Prüfe deine Internetverbindung.')));
+    const timer = setTimeout(unreachable, 45000);
+    let lost, tries = 0;
+    const alive = () => { clearTimeout(lost); frame.removeEventListener('load', watch); };
+    const finish = (run) => { clearTimeout(timer); alive(); run(); };
+    // A cut connection leaves an error page behind, which never says anything.
+    function watch() {
+      clearTimeout(lost);
+      lost = setTimeout(() => {
+        if (!frame.isConnected) return finish(() => {});
+        if (++tries > 4) return unreachable();
+        frame.src = frame.src;
+      }, 4000);
+    }
+    frame.addEventListener('load', watch);
+    frame.addEventListener('craft-alive', alive, { once: true });
+    const done = (run) => (event) => finish(() => run(event));
     frame.addEventListener('craft-ready', done(resolve), { once: true });
     frame.addEventListener('craft-missing', done(() => reject(Object.assign(new Error('Die App ist hier nicht mehr gespeichert.'), { name: 'NotInstalled' }))), { once: true });
     frame.addEventListener('craft-failed', done((event) => reject(new Error(event.detail))), { once: true });

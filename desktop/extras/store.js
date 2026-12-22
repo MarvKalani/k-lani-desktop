@@ -1,5 +1,6 @@
 import {estimateStorage,checkSpace,testSpace} from '../storage.js';
 import {sha256Hex} from '../zip.js';
+import {persist} from '../network.js';
 
 async function copyDir(from,to){
   for await(const [name,entry] of from.entries()){
@@ -113,13 +114,19 @@ export async function loadGuide(url){
 
 export async function loadSource(source){
   if(!source || source.length>600 || /[?#%\\\s]/.test(source) || /^https?:\/\/[^/]*@/i.test(source))throw Error('Nur öffentliche Quellen ohne Parameter und Zugangsdaten verwenden.');
-  const r=await fetch('/api/component?source='+encodeURIComponent(source),{
-    headers:{'X-Desktop-Import':'1'},cache:'no-store',signal:AbortSignal.timeout(60000)
+  const {r,data}=await persist(async()=>{
+    const r=await fetch('/api/component?source='+encodeURIComponent(source),{
+      headers:{'X-Desktop-Import':'1'},cache:'no-store',signal:AbortSignal.timeout(60000)
+    });
+    return {r,data:await r.arrayBuffer()};
   });
-  if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'Quelle nicht verfügbar (HTTP '+r.status+').');
-  if(r.headers.get('content-type')?.includes('application/json'))return r.json();
+  const json=()=>JSON.parse(new TextDecoder().decode(data));
+  if(!r.ok){
+    let reason;try{reason=json().error;}catch{}
+    throw Error(reason||'Quelle nicht verfügbar (HTTP '+r.status+').');
+  }
+  if(r.headers.get('content-type')?.includes('application/json'))return json();
   const meta=JSON.parse(decodeURIComponent(r.headers.get('x-module-info')));
-  const data=await r.arrayBuffer();
   if(!data.byteLength || data.byteLength>32*1024*1024)throw Error('Leere oder zu große Datei.');
   const hash=await sha256Hex(data);
   if(meta.digest && meta.digest!=='sha256:'+hash)throw Error('Die GitHub-Prüfsumme stimmt nicht überein.');

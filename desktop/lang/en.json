@@ -1098,5 +1098,6 @@
  "„{0}“ ist nicht lesbar. Die Sicherung wurde abgebrochen.": "“{0}” is not readable. The backup was stopped.",
  "Das ist keine Sicherung des K-LANI Desktops.": "This is not a backup of the K-LANI Desktop.",
  "Diese Sicherung stammt aus einer neueren Version des Desktops.": "This backup comes from a newer version of the desktop.",
- "Die Sicherung enthält einen ungültigen Dateinamen.": "The backup contains an invalid file name."
+ "Die Sicherung enthält einen ungültigen Dateinamen.": "The backup contains an invalid file name.",
+ "Die Verbindung wurde mehrmals unterbrochen. Prüfe dein Netz und versuche es noch einmal.": "The connection was interrupted several times. Check your network and try again."
 }

@@ -1,7 +1,8 @@
 // Service worker of the address for Craft apps: serves the unpacked apps from the
 // storage of this browser and keeps the few files of host.html for use without internet.
 const CACHE = 'craft-host';
-const OWN = ['/host.html', '/host.js', '/host.css', '/drop.js', '/frame.js', '/zip.js', '/space.js', '/field-target.js', '/origins.js'];
+// host.js holds its modules, see startSource() of the desktop.
+const OWN = ['/host.html', '/host.js', '/host.css', '/frame.js'];
 const { protocol, hostname, port } = self.location;
 const DESKTOP = /^(?:localhost|127\.0\.0\.1|\[::1\])$/.test(hostname)
   ? protocol + '//' + hostname + ':' + (Number(port) - 1) : 'https://desktop.k-lani.com';
@@ -236,11 +237,24 @@ async function appFile(url, clientId) {
   }
 }
 
+// Some networks cut connections at random, the next try usually gets through.
+async function again(tries, run) {
+  for (let n = 1; ; n++) {
+    try { return await run(); } catch (error) {
+      if (n >= tries) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 150 * 2 ** n));
+    }
+  }
+}
+
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE)
-      .then((cache) => cache.addAll(OWN.map((path) => new Request(path, { cache: 'no-store' }))))
+      .then((cache) => Promise.all(OWN.map((path) => again(6, async () => {
+        const answer = await fetch(path, { cache: 'no-store' }), bytes = await answer.arrayBuffer();
+        if (answer.ok) await cache.put(path, new Response(bytes, { headers: answer.headers }));
+      }))))
       .catch(() => null),
   );
 });
@@ -267,10 +281,12 @@ async function ownFile(path) {
     // offline
   }
   try {
-    return (await cache?.match(path)) || new Response(null, { status: 503 });
+    const copy = await cache?.match(path);
+    if (copy) return copy;
   } catch {
-    return new Response(null, { status: 503 });
+    // no copy
   }
+  return again(3, () => fetch(path, { cache: 'no-store', signal: AbortSignal.timeout(8000) })).catch(() => new Response(null, { status: 503 }));
 }
 
 self.addEventListener('fetch', (event) => {

@@ -1,6 +1,6 @@
 // Generated. Files of the desktop for starting without internet, see sw.js.
 self.SHELL = {
- "version": "2c63276d5ce6dc5a",
+ "version": "b97570c199ee5411",
  "files": {
   "assets/abendsee.webp": "9f6147b18e8ede61e41c2bcf60a0c32a0856ddb7f00e8e5f2d12f8aae40ad4ba",
   "assets/app-icons/UPSTREAM-ATTRIBUTION.md": "b6d29e554f8ed1166a0a8684f3b9dcb3f8813794931252b6617a3ffc4e88a4ac",
@@ -49,11 +49,11 @@ self.SHELL = {
   "extras/library.css": "cf912e2e06b217cf87a2ccbdb07fae5a94836f6cab7d7922f9285c093ccf5295",
   "extras/runner.html": "c66b28fcce6c118ddfb9c2a5524d9af9ccd4f260226706c8edd428338f844c25",
   "i18n.js": "e1cb780419b83f2df09a87dd73c2b7ee36d68adb165799154efc3d9863a1ca50",
-  "index.html": "2c2b5cad84060ea3afdf2031f5fe71ac6ee7bd8c9ee71b86feb02311051ecbad",
-  "lang/en.json": "340645572d9946ef90db2a997b39da8d9c6367ace063caa32f4ff503248511c7",
-  "lang/es.json": "d70f1eb30c20b130f2342b8ec181fe27d2f8b6d3fee0258b2d19ae8b95875d79",
-  "lang/fr.json": "71bd4c81985d89cbd660db83911e51e01b98a773c6ab3f570567c0c4098c1ff8",
-  "start.js": "b87a54cbd8afac0901f1dd93ee56f7d9a14578ca40bb05c74b73421fb3c01f73",
+  "index.html": "93c276d44692832f7bda4b66833a54c406376a6b63fdec90c17fea341b87874c",
+  "lang/en.json": "e0e32072db0e8a1dc2bb7e95efcae0a01fd8481a2a93877f505ce5d4408ec68b",
+  "lang/es.json": "cc5a752765bf6f64f49eefac1a1919ba6364064c0cfb04fd8f755d6275562901",
+  "lang/fr.json": "a416fab054380f221608486bd5b932ac17d736bb518e372049cc537a5cdca258",
+  "start.js": "2f6936bdef6032568b3e7c7bff1a016f9ab1dce860f053ff72e6f76749ee2acc",
   "styles.css": "932ea6769967d5da76ce4e582e87aedcd4fd6c5d66653663a9645fb1d445ce25"
  }
 };

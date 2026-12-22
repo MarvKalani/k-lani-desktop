@@ -1098,5 +1098,6 @@
  "„{0}“ ist nicht lesbar. Die Sicherung wurde abgebrochen.": "«{0}» no se puede leer. La copia se ha cancelado.",
  "Das ist keine Sicherung des K-LANI Desktops.": "No es una copia de seguridad de K-LANI Desktop.",
  "Diese Sicherung stammt aus einer neueren Version des Desktops.": "Esta copia procede de una versión más reciente del escritorio.",
- "Die Sicherung enthält einen ungültigen Dateinamen.": "La copia contiene un nombre de archivo no válido."
+ "Die Sicherung enthält einen ungültigen Dateinamen.": "La copia contiene un nombre de archivo no válido.",
+ "Die Verbindung wurde mehrmals unterbrochen. Prüfe dein Netz und versuche es noch einmal.": "La conexión se ha interrumpido varias veces. Comprueba tu red e inténtalo de nuevo."
 }

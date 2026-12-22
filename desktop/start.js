@@ -1,4 +1,4 @@
-// Generated from the other files of this folder, see README.md.
+// Generated from the other files of the desktop, see README.md.
 document.documentElement.dataset.started = '';
 var __defProp = Object.defineProperty;
 var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -189,7 +189,7 @@ var init_i18n = __esm({
 var VERSION;
 var init_version = __esm({
   "version.js"() {
-    VERSION = "26.12.22.2";
+    VERSION = "26.12.22.3";
   }
 });
 
@@ -1108,11 +1108,30 @@ function connect(frame, onAppMessage = () => {
 }
 function whenReady(frame) {
   return new Promise((resolve, reject) => {
-    const timer2 = setTimeout(() => reject(new Error("Die Adresse für Craft-Apps antwortet nicht. Prüfe deine Internetverbindung.")), 2e4);
-    const done = (run) => (event) => {
-      clearTimeout(timer2);
-      run(event);
+    const unreachable2 = () => finish(() => reject(new Error("Die Adresse für Craft-Apps antwortet nicht. Prüfe deine Internetverbindung.")));
+    const timer2 = setTimeout(unreachable2, 45e3);
+    let lost2, tries = 0;
+    const alive = () => {
+      clearTimeout(lost2);
+      frame.removeEventListener("load", watch);
     };
+    const finish = (run) => {
+      clearTimeout(timer2);
+      alive();
+      run();
+    };
+    function watch() {
+      clearTimeout(lost2);
+      lost2 = setTimeout(() => {
+        if (!frame.isConnected) return finish(() => {
+        });
+        if (++tries > 4) return unreachable2();
+        frame.src = frame.src;
+      }, 4e3);
+    }
+    frame.addEventListener("load", watch);
+    frame.addEventListener("craft-alive", alive, { once: true });
+    const done = (run) => (event) => finish(() => run(event));
     frame.addEventListener("craft-ready", done(resolve), { once: true });
     frame.addEventListener("craft-missing", done(() => reject(Object.assign(new Error("Die App ist hier nicht mehr gespeichert."), { name: "NotInstalled" }))), { once: true });
     frame.addEventListener("craft-failed", done((event) => reject(new Error(event.detail))), { once: true });
@@ -1146,9 +1165,113 @@ var init_craft_host = __esm({
   "craft-host.js"() {
     init_origins();
     METHODS = ["commands", "execute", "uiInspect", "docInspect", "screenshot", "request"];
-    EVENTS = /* @__PURE__ */ new Set(["load", "api", "field", "pointerdown", "pointerup", "keyup", "drop", "focusin", "open-file", "voice-key", "escape", "missing", "failed", "ready"]);
+    EVENTS = /* @__PURE__ */ new Set(["alive", "load", "api", "field", "pointerdown", "pointerup", "keyup", "drop", "focusin", "open-file", "voice-key", "escape", "missing", "failed", "ready"]);
     craftPage = (id) => craftOrigin + "/host.html" + (id ? "?app=" + encodeURIComponent(id) : "");
     manager = null;
+  }
+});
+
+// network.js
+async function persist(run, { tries = 6, signal } = {}) {
+  for (let n = 1; ; n++) {
+    try {
+      return await run();
+    } catch (error) {
+      signal?.throwIfAborted();
+      if (!lost(error)) throw error;
+      if (n >= tries) throw interrupted(error);
+      await pause(wait(n), signal);
+    }
+  }
+}
+async function download(address, { signal, limit = Infinity, onProgress, idle = 3e4, tries = 6 } = {}) {
+  let bytes = null, chunks = [], loaded = 0, total = 0, fruitless = 0;
+  const restart = () => {
+    bytes = null;
+    chunks = [];
+    loaded = total = 0;
+  };
+  for (; ; ) {
+    const before = loaded, stalled = new AbortController();
+    let timer2, delay = 0;
+    const alive = () => {
+      clearTimeout(timer2);
+      timer2 = setTimeout(() => stalled.abort(new TypeError("stalled")), idle);
+    };
+    try {
+      alive();
+      const answer = await fetch(address, {
+        cache: "no-store",
+        headers: loaded ? { Range: `bytes=${loaded}-` } : {},
+        signal: signal ? AbortSignal.any([signal, stalled.signal]) : stalled.signal
+      });
+      if (!answer.ok) {
+        if (loaded && (answer.status === 429 || answer.status >= 500)) {
+          if (answer.status === 429) delay = 15e3;
+          throw new TypeError("HTTP " + answer.status);
+        }
+        throw new Error("Download fehlgeschlagen: " + ((await answer.json().catch(() => null))?.error || "HTTP " + answer.status));
+      }
+      const range = /^bytes (\d+)-\d+\/(\d+)$/.exec(answer.headers.get("content-range") || "");
+      if (answer.status === 206) {
+        if (!range || Number(range[1]) !== loaded || Number(range[2]) !== total) {
+          restart();
+          throw new TypeError("range");
+        }
+      } else {
+        restart();
+        total = Number(answer.headers.get("content-length")) || 0;
+        if (total > limit) throw new Error("Der Download ist größer als erlaubt.");
+        if (total) bytes = new Uint8Array(total);
+      }
+      const reader = answer.body.getReader();
+      for (; ; ) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        alive();
+        if (loaded + value.byteLength > (bytes ? total : limit)) {
+          await reader.cancel().catch(() => {
+          });
+          throw new Error("Der Download ist größer als erlaubt.");
+        }
+        if (bytes) bytes.set(value, loaded);
+        else chunks.push(value);
+        loaded += value.byteLength;
+        onProgress?.(loaded, total);
+      }
+      if (loaded < total) throw new TypeError("incomplete");
+      return bytes ? bytes.buffer : await new Blob(chunks).arrayBuffer();
+    } catch (error) {
+      signal?.throwIfAborted();
+      if (!lost(error)) throw error;
+      if (!total) restart();
+      fruitless = loaded > before ? 0 : fruitless + 1;
+      if (fruitless >= tries) throw interrupted(error);
+      clearTimeout(timer2);
+      await pause(delay || wait(fruitless), signal);
+    } finally {
+      clearTimeout(timer2);
+    }
+  }
+}
+var INTERRUPTED, lost, interrupted, pause, wait;
+var init_network = __esm({
+  "network.js"() {
+    INTERRUPTED = "Die Verbindung wurde mehrmals unterbrochen. Prüfe dein Netz und versuche es noch einmal.";
+    lost = (error) => error instanceof TypeError || error?.name === "NetworkError";
+    interrupted = (cause) => Object.assign(new Error(INTERRUPTED, { cause }), { interrupted: true });
+    pause = (ms, signal) => new Promise((resolve, reject) => {
+      const stop = () => {
+        clearTimeout(timer2);
+        reject(signal.reason);
+      };
+      const timer2 = setTimeout(() => {
+        signal?.removeEventListener("abort", stop);
+        resolve();
+      }, ms);
+      signal?.addEventListener("abort", stop, { once: true });
+    });
+    wait = (n) => Math.min(250 * 2 ** n, 4e3) + Math.random() * 250;
   }
 });
 
@@ -1290,10 +1413,17 @@ async function fetchLatestReleaseMeta(repo, { forceRefresh = false, signal } = {
   if (!forceRefresh && existing && Date.now() - existing.checkedAt < ONE_HOUR) {
     return existing;
   }
-  const resp = await fetch(`/api/release-latest?repo=${encodeURIComponent(repo)}${forceRefresh ? "&refresh=1" : ""}`, {
-    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15e3)]) : AbortSignal.timeout(15e3)
-  });
-  const json = await resp.json().catch(() => ({}));
+  const { resp, text: text3 } = await persist(async () => {
+    const resp2 = await fetch(`/api/release-latest?repo=${encodeURIComponent(repo)}${forceRefresh ? "&refresh=1" : ""}`, {
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15e3)]) : AbortSignal.timeout(15e3)
+    });
+    return { resp: resp2, text: await resp2.text() };
+  }, { signal, tries: 4 });
+  let json = {};
+  try {
+    json = JSON.parse(text3);
+  } catch {
+  }
   if (!resp.ok) {
     throw new Error(json.error || `HTTP ${resp.status}`);
   }
@@ -1301,50 +1431,6 @@ async function fetchLatestReleaseMeta(repo, { forceRefresh = false, signal } = {
   cache[repo] = entry;
   await writeJsonMeta(RELEASE_CACHE_FILE, cache);
   return entry;
-}
-async function fetchStreamWithProgress(proxyTargetUrl, onProgress, signal) {
-  const resp = await fetch(`/api/proxy?url=${encodeURIComponent(proxyTargetUrl)}`, { signal });
-  if (!resp.ok) {
-    let errText = `HTTP ${resp.status}`;
-    try {
-      const errJson = await resp.json();
-      if (errJson?.error) errText = errJson.error;
-    } catch {
-    }
-    throw new Error(`Download fehlgeschlagen: ${errText}`);
-  }
-  const totalBytes = Number(resp.headers.get("content-length") || 0);
-  if (!resp.body) {
-    const ab = await resp.arrayBuffer();
-    onProgress?.(ab.byteLength, ab.byteLength);
-    return ab;
-  }
-  const reader = resp.body.getReader();
-  const chunks = [];
-  const buffer = Number.isSafeInteger(totalBytes) && totalBytes > 0 && totalBytes <= MAX_DOWNLOAD ? new Uint8Array(totalBytes) : null;
-  let loaded = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (loaded + value.byteLength > (buffer ? buffer.length : MAX_DOWNLOAD)) {
-      await reader.cancel().catch(() => {
-      });
-      throw new Error("Der Download ist größer als erlaubt.");
-    }
-    if (buffer) buffer.set(value, loaded);
-    else chunks.push(value);
-    loaded += value.byteLength;
-    onProgress?.(loaded, totalBytes);
-  }
-  if (buffer && buffer.length !== loaded) throw new Error("Download unvollständig.");
-  if (buffer) return buffer.buffer;
-  const combined = new Uint8Array(loaded);
-  let offset = 0;
-  for (const chunk of chunks) {
-    combined.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return combined.buffer;
 }
 function serializeApps(work) {
   return navigator.locks?.request ? navigator.locks.request("craft-app-install", work) : work();
@@ -1364,11 +1450,12 @@ async function installPackage(app, releaseInfo, onStage, signal) {
   }
   if (!expectedSha && releaseInfo.sha256SumsUrl) {
     try {
-      const shaBuf = await fetchStreamWithProgress(releaseInfo.sha256SumsUrl, null, signal);
+      const shaBuf = await fetchPackage(releaseInfo.sha256SumsUrl, null, signal);
       const shaText = decoder.decode(shaBuf);
       expectedSha = parseSha256Sums(shaText, releaseInfo.webAssetName);
-    } catch {
+    } catch (error) {
       signal?.throwIfAborted();
+      if (error.interrupted) throw error;
     }
   }
   if (!/^[a-f0-9]{64}$/.test(expectedSha || "")) {
@@ -1389,7 +1476,7 @@ async function installPackage(app, releaseInfo, onStage, signal) {
     loaded: 0,
     total: releaseInfo.webAssetSize || 0
   });
-  const zipBuffer = await fetchStreamWithProgress(releaseInfo.webAssetUrl, (loaded, total) => {
+  const zipBuffer = await fetchPackage(releaseInfo.webAssetUrl, (loaded, total) => {
     const denom = total || releaseInfo.webAssetSize || 40 * 1024 * 1024;
     const ratio = Math.min(0.65, 0.1 + 0.55 * (loaded / denom));
     onStage?.({
@@ -1688,10 +1775,11 @@ async function changeProgram(name, source, previous) {
     return next;
   });
 }
-var APPS_ROOT, META_DIR, WORKSPACE_ROOT, INSTALLED_META_FILE, RELEASE_CACHE_FILE, CAPABILITIES_META_FILE, encoder, decoder, MAX_DOWNLOAD, OWN_SETTINGS, testCraftSpace, DEMO_FILES, addMissingExamples;
+var APPS_ROOT, META_DIR, WORKSPACE_ROOT, INSTALLED_META_FILE, RELEASE_CACHE_FILE, CAPABILITIES_META_FILE, encoder, decoder, MAX_DOWNLOAD, fetchPackage, OWN_SETTINGS, testCraftSpace, DEMO_FILES, addMissingExamples;
 var init_opfs = __esm({
   "opfs.js"() {
     init_storage();
+    init_network();
     init_offline();
     init_craft_host();
     init_versions();
@@ -1705,6 +1793,7 @@ var init_opfs = __esm({
     encoder = new TextEncoder();
     decoder = new TextDecoder();
     MAX_DOWNLOAD = 300 * 1024 * 1024;
+    fetchPackage = (target, onProgress, signal) => download("/api/proxy?url=" + encodeURIComponent(target), { signal, onProgress, limit: MAX_DOWNLOAD });
     OWN_SETTINGS = [
       "klani-desktop-theme",
       "desktop-language",
@@ -3882,8 +3971,13 @@ function checkView(files) {
         query.append("source", source);
         query.append("version", version || "");
       }
-      const response = await fetch("/api/check?" + query, { headers: { "X-Desktop-Import": "1" }, cache: "no-store" });
-      const { projects, skipped, error } = await response.json().catch(() => ({}));
+      const answer = await persist(async () => (await fetch("/api/check?" + query, { headers: { "X-Desktop-Import": "1" }, cache: "no-store" })).text());
+      let found = {};
+      try {
+        found = JSON.parse(answer);
+      } catch {
+      }
+      const { projects, skipped, error } = found;
       if (!projects) throw new Error(error || "Die Prüfung ist gerade nicht möglich.");
       box.projects = projects;
       result.replaceChildren(...projects.map((project) => {
@@ -3911,6 +4005,7 @@ var day, filesOf;
 var init_check = __esm({
   "extras/check.js"() {
     init_source();
+    init_network();
     day = (date) => new Date(date).toLocaleDateString(document.documentElement.lang || "de", { dateStyle: "medium" });
     filesOf = (entry) => {
       const guide2 = entry.recipe || entry;
@@ -4041,15 +4136,25 @@ async function loadGuide(url) {
 }
 async function loadSource(source) {
   if (!source || source.length > 600 || /[?#%\\\s]/.test(source) || /^https?:\/\/[^/]*@/i.test(source)) throw Error("Nur öffentliche Quellen ohne Parameter und Zugangsdaten verwenden.");
-  const r = await fetch("/api/component?source=" + encodeURIComponent(source), {
-    headers: { "X-Desktop-Import": "1" },
-    cache: "no-store",
-    signal: AbortSignal.timeout(6e4)
+  const { r, data: data2 } = await persist(async () => {
+    const r2 = await fetch("/api/component?source=" + encodeURIComponent(source), {
+      headers: { "X-Desktop-Import": "1" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(6e4)
+    });
+    return { r: r2, data: await r2.arrayBuffer() };
   });
-  if (!r.ok) throw Error((await r.json().catch(() => ({}))).error || "Quelle nicht verfügbar (HTTP " + r.status + ").");
-  if (r.headers.get("content-type")?.includes("application/json")) return r.json();
+  const json = () => JSON.parse(new TextDecoder().decode(data2));
+  if (!r.ok) {
+    let reason;
+    try {
+      reason = json().error;
+    } catch {
+    }
+    throw Error(reason || "Quelle nicht verfügbar (HTTP " + r.status + ").");
+  }
+  if (r.headers.get("content-type")?.includes("application/json")) return json();
   const meta = JSON.parse(decodeURIComponent(r.headers.get("x-module-info")));
-  const data2 = await r.arrayBuffer();
   if (!data2.byteLength || data2.byteLength > 32 * 1024 * 1024) throw Error("Leere oder zu große Datei.");
   const hash = await sha256Hex(data2);
   if (meta.digest && meta.digest !== "sha256:" + hash) throw Error("Die GitHub-Prüfsumme stimmt nicht überein.");
@@ -4104,6 +4209,7 @@ var init_store = __esm({
   "extras/store.js"() {
     init_storage();
     init_zip();
+    init_network();
     lockName = (name, fn) => navigator.locks?.request ? navigator.locks.request(name, fn) : fn();
     lock = (fn) => lockName("desktop-extras", fn);
     nodeImport = /(from|import)\s*"(\/node\/[a-z0-9_]{1,40}\.mjs)"/g;
@@ -4255,14 +4361,14 @@ function refuseBlocked(files) {
   const reason = blockedReason(files, blocked);
   if (reason !== null) throw Error("Dieses Programm ist gesperrt. Grund: " + reason);
 }
-async function ensureBlocked(files, wait2) {
+async function ensureBlocked(files, wait3) {
   refuseBlocked(files);
   if (!catalogFresh && (typeof navigator === "undefined" || navigator.onLine !== false)) {
     const loading = catalog().catch(() => {
     });
     let timer2;
-    await (wait2 ? Promise.race([loading, new Promise((done) => {
-      timer2 = setTimeout(done, wait2);
+    await (wait3 ? Promise.race([loading, new Promise((done) => {
+      timer2 = setTimeout(done, wait3);
     })]) : loading);
     clearTimeout(timer2);
     refuseBlocked(files);
@@ -5001,6 +5107,10 @@ async function launch(item, ctx, file = null, chosen = null) {
     }
   }, () => {
   });
+  let reloads = 0;
+  frame.addEventListener("load", () => setTimeout(() => {
+    if (!started && frame.isConnected && reloads++ < 3) frame.src = frame.src;
+  }, 2500));
   runnerAddress().then((address) => {
     if (win.el.isConnected && !refused) {
       frame.src = address;
@@ -6474,7 +6584,7 @@ function setupPrograms({
           if (windowFor(id) !== win) throw Error("Zielfenster geschlossen.");
           api = win.craft?.api;
           if (api?.execute && (!native || (registered = await tool(id + "_run")))) break;
-          await wait(125);
+          await wait2(125);
         }
         if (!api?.execute || native && !registered) throw Error("App noch nicht bereit. Bitte erneut starten.");
         const invoke = async (input) => {
@@ -6507,7 +6617,7 @@ function setupPrograms({
   }
   return { save: save3, perform, catalog: catalog2, refresh: refresh2, entries: entries2 };
 }
-var tools, programGuide, wait;
+var tools, programGuide, wait2;
 var init_programs = __esm({
   "programs.js"() {
     init_action_plan();
@@ -6521,7 +6631,7 @@ var init_programs = __esm({
       "desktop.grid.create(rows: (string | number)[][]) creates a new GridCraft sheet with literal values. No formulas, tabs or newlines in cells. Calculate in TypeScript.",
       "desktop.open(appId: string) launches an installed app. No need before create(). Max 12 actions. console.log prints to the local output."
     ].join("\n");
-    wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    wait2 = (ms) => new Promise((r) => setTimeout(r, ms));
   }
 });
 

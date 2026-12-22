@@ -1098,5 +1098,6 @@
  "„{0}“ ist nicht lesbar. Die Sicherung wurde abgebrochen.": "« {0} » n’est pas lisible. La sauvegarde a été interrompue.",
  "Das ist keine Sicherung des K-LANI Desktops.": "Ce n’est pas une sauvegarde du K-LANI Desktop.",
  "Diese Sicherung stammt aus einer neueren Version des Desktops.": "Cette sauvegarde vient d’une version plus récente du bureau.",
- "Die Sicherung enthält einen ungültigen Dateinamen.": "La sauvegarde contient un nom de fichier non valide."
+ "Die Sicherung enthält einen ungültigen Dateinamen.": "La sauvegarde contient un nom de fichier non valide.",
+ "Die Verbindung wurde mehrmals unterbrochen. Prüfe dein Netz und versuche es noch einmal.": "La connexion a été interrompue plusieurs fois. Vérifie ton réseau et réessaie."
 }

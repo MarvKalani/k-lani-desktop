@@ -1,6 +1,7 @@
 // "Prüfen lassen": what public services know about the parts of a program.
 // Asked only when the user clicks. The result is a hint, never an approval.
 import { projectKeys } from './source.js';
+import { persist } from '../network.js';
 
 function node(tag, cls = '', text = '') {
   const el = document.createElement(tag);
@@ -74,8 +75,10 @@ export function checkView(files) {
         query.append('source', source);
         query.append('version', version || '');
       }
-      const response = await fetch('/api/check?' + query, { headers: { 'X-Desktop-Import': '1' }, cache: 'no-store' });
-      const { projects, skipped, error } = await response.json().catch(() => ({}));
+      const answer = await persist(async () => (await fetch('/api/check?' + query, { headers: { 'X-Desktop-Import': '1' }, cache: 'no-store' })).text());
+      let found = {};
+      try { found = JSON.parse(answer); } catch { /* reported below */ }
+      const { projects, skipped, error } = found;
       if (!projects) throw new Error(error || 'Die Prüfung ist gerade nicht möglich.');
       box.projects = projects;
       result.replaceChildren(...projects.map((project) => {

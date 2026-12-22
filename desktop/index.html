@@ -44,7 +44,8 @@
       const el = event.target;
       if (!(el instanceof HTMLElement)) return;
       if (el.localName === 'script') return start(1);
-      const attribute = { img: 'src', link: 'href' }[el.localName], url = attribute && el[attribute];
+      // An empty address is no file, although the browser reports the one of the page.
+    const attribute = { img: 'src', link: 'href' }[el.localName], url = attribute && el.getAttribute(attribute) && el[attribute];
       if (!url?.startsWith(location.origin + '/') || url.startsWith(location.origin + '/api/')) return;
       const known = tries.get(el), n = known?.url === plain(url) ? known.n + 1 : 1;
       if (n > LIMIT) { if (el.rel === 'stylesheet') giveUp(); return; }

@@ -1,4 +1,5 @@
 import { estimateStorage, checkSpace, packageSize, testSpace } from './storage.js';
+import { download, persist } from './network.js';
 import { dropOfflineCopy } from './offline.js';
 import { craftStore } from './craft-host.js';
 import { afterRename, beforeWrite, forget, forgetAll, forgetPlace, keepNow, readVersion } from './versions.js';
@@ -94,10 +95,14 @@ export async function fetchLatestReleaseMeta(repo, { forceRefresh = false, signa
     return existing;
   }
 
-  const resp = await fetch(`/api/release-latest?repo=${encodeURIComponent(repo)}${forceRefresh ? '&refresh=1' : ''}`, {
-    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000),
-  });
-  const json = await resp.json().catch(() => ({}));
+  const { resp, text } = await persist(async () => {
+    const resp = await fetch(`/api/release-latest?repo=${encodeURIComponent(repo)}${forceRefresh ? '&refresh=1' : ''}`, {
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000),
+    });
+    return { resp, text: await resp.text() };
+  }, { signal, tries: 4 });
+  let json = {};
+  try { json = JSON.parse(text); } catch { /* reported below */ }
   if (!resp.ok) {
     throw new Error(json.error || `HTTP ${resp.status}`);
   }
@@ -109,56 +114,8 @@ export async function fetchLatestReleaseMeta(repo, { forceRefresh = false, signa
 
 const MAX_DOWNLOAD = 300 * 1024 * 1024; // same limit as the proxy
 
-async function fetchStreamWithProgress(proxyTargetUrl, onProgress, signal) {
-  const resp = await fetch(`/api/proxy?url=${encodeURIComponent(proxyTargetUrl)}`, { signal });
-  if (!resp.ok) {
-    let errText = `HTTP ${resp.status}`;
-    try {
-      const errJson = await resp.json();
-      if (errJson?.error) errText = errJson.error;
-    } catch {
-      // ignore non-json error
-    }
-    throw new Error(`Download fehlgeschlagen: ${errText}`);
-  }
-
-  const totalBytes = Number(resp.headers.get('content-length') || 0);
-  if (!resp.body) {
-    const ab = await resp.arrayBuffer();
-    onProgress?.(ab.byteLength, ab.byteLength);
-    return ab;
-  }
-
-  const reader = resp.body.getReader();
-  const chunks = [];
-  const buffer =
-    Number.isSafeInteger(totalBytes) && totalBytes > 0 && totalBytes <= MAX_DOWNLOAD
-      ? new Uint8Array(totalBytes)
-      : null;
-  let loaded = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (loaded + value.byteLength > (buffer ? buffer.length : MAX_DOWNLOAD)) {
-      await reader.cancel().catch(() => {});
-      throw new Error('Der Download ist größer als erlaubt.');
-    }
-    if (buffer) buffer.set(value, loaded);
-    else chunks.push(value);
-    loaded += value.byteLength;
-    onProgress?.(loaded, totalBytes);
-  }
-
-  if (buffer && buffer.length !== loaded) throw new Error('Download unvollständig.');
-  if (buffer) return buffer.buffer;
-  const combined = new Uint8Array(loaded);
-  let offset = 0;
-  for (const chunk of chunks) {
-    combined.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return combined.buffer;
-}
+const fetchPackage = (target, onProgress, signal) =>
+  download('/api/proxy?url=' + encodeURIComponent(target), { signal, onProgress, limit: MAX_DOWNLOAD });
 
 function serializeApps(work) {
   return navigator.locks?.request ? navigator.locks.request('craft-app-install', work) : work();
@@ -183,11 +140,12 @@ async function installPackage(app, releaseInfo, onStage, signal) {
   }
   if (!expectedSha && releaseInfo.sha256SumsUrl) {
     try {
-      const shaBuf = await fetchStreamWithProgress(releaseInfo.sha256SumsUrl, null, signal);
+      const shaBuf = await fetchPackage(releaseInfo.sha256SumsUrl, null, signal);
       const shaText = decoder.decode(shaBuf);
       expectedSha = parseSha256Sums(shaText, releaseInfo.webAssetName);
-    } catch {
+    } catch (error) {
       signal?.throwIfAborted();
+      if (error.interrupted) throw error;
       // A missing checksum must stop installation below.
     }
   }
@@ -212,7 +170,7 @@ async function installPackage(app, releaseInfo, onStage, signal) {
     total: releaseInfo.webAssetSize || 0,
   });
 
-  const zipBuffer = await fetchStreamWithProgress(releaseInfo.webAssetUrl, (loaded, total) => {
+  const zipBuffer = await fetchPackage(releaseInfo.webAssetUrl, (loaded, total) => {
     const denom = total || releaseInfo.webAssetSize || 40 * 1024 * 1024;
     const ratio = Math.min(0.65, 0.1 + 0.55 * (loaded / denom));
     onStage?.({

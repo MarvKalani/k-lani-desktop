@@ -668,6 +668,11 @@ export async function launch(item,ctx,file=null,chosen=null){
     try{refuseBlocked(files);}
     catch(error){refused=true;clearTimeout(timer);frame.remove();win.setDirty?.(false);bar.hidden=true;log.hidden=false;log.textContent=error.message;}
   },()=>{});
+  // A cut connection leaves an error page in the frame, which never answers.
+  let reloads=0;
+  frame.addEventListener('load',()=>setTimeout(()=>{
+    if(!started&&frame.isConnected&&reloads++<3)frame.src=frame.src;
+  },2500));
   runnerAddress().then(address=>{if(win.el.isConnected&&!refused){frame.src=address;stage.append(frame);}});
   if(file)win.openFile(file);
   if(chosen)win.openMenu(chosen);

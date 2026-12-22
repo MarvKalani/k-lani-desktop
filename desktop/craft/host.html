@@ -3,6 +3,25 @@
 <head>
   <meta charset="utf-8">
   <title>Craft-App</title>
+  <script>
+  // Asks again for what got lost on the way, like the guard in ../index.html.
+  parent.postMessage({ event: 'alive' }, '*');
+  addEventListener('error', (event) => {
+    const el = event.target, wait = (n) => Math.min(250 * 2 ** n, 4000) + Math.random() * 300;
+    if (el.localName === 'link') {
+      const n = Number(new URL(el.href).searchParams.get('r')) + 1;
+      if (n < 7) setTimeout(() => { el.href = '/host.css?r=' + n; }, wait(n));
+    }
+    if (el.localName !== 'script') return;
+    const start = (n) => setTimeout(() => import('/host.js?r=' + n).catch((error) => {
+      // Once begun, it must not run a second time.
+      if ('started' in document.documentElement.dataset) console.error(error);
+      else if (n < 6) start(n + 1);
+      else parent.postMessage({ event: 'failed', message: 'Die Adresse für Craft-Apps antwortet nicht. Prüfe deine Internetverbindung.' }, '*');
+    }), wait(n));
+    start(1);
+  }, true);
+  </script>
   <link rel="stylesheet" href="/host.css">
   <script type="module" src="/host.js"></script>
 </head>

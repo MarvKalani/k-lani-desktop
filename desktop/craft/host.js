@@ -2,11 +2,11 @@
 // apps and shows one of them in a frame of its own. Apps are unchanged packages, they
 // reach this page, but neither the desktop nor the files there: the desktop hands over
 // single documents and gets back what is to be saved.
-import { extractZipEntries } from './zip.js';
-import { estimateStorage, probeSpace } from './space.js';
-import { fieldTarget } from './field-target.js';
+import { extractZipEntries } from '../zip.js';
+import { estimateStorage, probeSpace } from '../space.js';
+import { fieldTarget } from '../field-target.js';
 import { dropDocument } from './drop.js';
-import { desktopOrigin } from './origins.js';
+import { desktopOrigin } from '../origins.js';
 
 const tell = (message, transfer = []) => parent.postMessage(message, desktopOrigin, transfer);
 const VALID_ID = /^[a-z0-9-]{1,60}$/;
@@ -254,7 +254,9 @@ navigator.serviceWorker?.addEventListener('message', async (event) => {
 
 async function start() {
   if (!('serviceWorker' in navigator)) throw new Error('Dieser Browser unterstützt keine Service Worker.');
-  const reg = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+  const register = () => navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+  const later = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const reg = await register().catch(() => later(500).then(register)).catch(() => later(2000).then(register)).catch(() => later(4000).then(register));
   await navigator.serviceWorker.ready;
   if (!navigator.serviceWorker.controller) {
     await new Promise((resolve) => {
