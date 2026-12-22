@@ -2,6 +2,64 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
+  <script>
+  // Some networks cut connections at random. Whatever is lost while starting is
+  // requested again. This stands inside the page so that it cannot get lost itself.
+  (() => {
+    const LIMIT = 6, root = document.documentElement, tries = new WeakMap();
+    const wait = (n) => Math.min(250 * 2 ** n, 4000) + Math.random() * 300;
+    const again = (url, n) => { const next = new URL(url); next.searchParams.set('r', n); return next.href; };
+    const plain = (url) => { const next = new URL(url); next.searchParams.delete('r'); return next.href; };
+
+    function giveUp() {
+      if (document.getElementById('start-failed')) return;
+      const [text, label] = {
+        de: ['Der Desktop konnte nicht vollständig geladen werden. Dein Netz unterbricht Verbindungen.', 'Neu laden'],
+        fr: ['Le bureau n’a pas pu être chargé entièrement. Ton réseau interrompt des connexions.', 'Recharger'],
+        es: ['El escritorio no se pudo cargar por completo. Tu red interrumpe conexiones.', 'Recargar'],
+      }[(navigator.language || '').slice(0, 2)] || ['The desktop could not be loaded completely. Your network interrupts connections.', 'Reload'];
+      const box = document.createElement('div'), button = document.createElement('button');
+      box.id = 'start-failed';
+      box.setAttribute('role', 'alert');
+      box.translate = false;
+      box.style.cssText = 'position:fixed;inset:auto 16px 16px;z-index:99999;padding:14px;border-radius:10px;background:#101932;color:#fff;font:15px sans-serif;text-align:center';
+      button.textContent = label;
+      button.style.marginInlineStart = '12px';
+      button.onclick = () => location.reload();
+      box.append(text, button);
+      const show = () => document.body.append(box);
+      if (document.body) show(); else addEventListener('DOMContentLoaded', show);
+    }
+
+    // A program that has begun must not run a second time, "started" is set by its first line.
+    function start(n) {
+      setTimeout(() => import('./start.js?r=' + n).catch((error) => {
+        if ('started' in root.dataset) console.error(error);
+        else if (n < LIMIT) start(n + 1);
+        else giveUp();
+      }), wait(n));
+    }
+
+    addEventListener('error', (event) => {
+      const el = event.target;
+      if (!(el instanceof HTMLElement)) return;
+      if (el.localName === 'script') return start(1);
+      const attribute = { img: 'src', link: 'href' }[el.localName], url = attribute && el[attribute];
+      if (!url?.startsWith(location.origin + '/') || url.startsWith(location.origin + '/api/')) return;
+      const known = tries.get(el), n = known?.url === plain(url) ? known.n + 1 : 1;
+      if (n > LIMIT) { if (el.rel === 'stylesheet') giveUp(); return; }
+      tries.set(el, { url: plain(url), n });
+      setTimeout(() => {
+        if (el[attribute] !== url) return;
+        el[attribute] = again(url, n);
+        // The style sheet names these two itself and would not ask for them again.
+        if (el.rel !== 'preload') return;
+        if (el.as === 'image') root.style.setProperty('--lake', 'url("' + el.href + '")');
+        else new FontFace('Inter', 'url("' + el.href + '")', { weight: '100 900' }).load().then((font) => document.fonts.add(font), () => {});
+      }, wait(n));
+    }, true);
+  })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
   <title>K-LANI Desktop</title>
@@ -13,26 +71,6 @@
   <link rel="preload" href="./assets/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/abendsee.webp" as="image">
   <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="./hintergrund.css">
-  <script defer src="./first-paint.js"></script>
-  <link rel="modulepreload" href="./desktop.js">
-  <link rel="modulepreload" href="./i18n.js">
-  <link rel="modulepreload" href="./catalog.js">
-  <link rel="modulepreload" href="./opfs.js">
-  <link rel="modulepreload" href="./zip.js">
-  <link rel="modulepreload" href="./storage.js">
-  <link rel="modulepreload" href="./session.js">
-  <link rel="modulepreload" href="./offline.js">
-  <link rel="modulepreload" href="./apps.js">
-  <link rel="modulepreload" href="./legal.js">
-  <link rel="modulepreload" href="./recent.js">
-  <link rel="modulepreload" href="./workspace.js">
-  <link rel="modulepreload" href="./access.js">
-  <link rel="modulepreload" href="./craft-files.js">
-  <link rel="modulepreload" href="./webmcp.js">
-  <link rel="modulepreload" href="./assistant.js">
-  <link rel="modulepreload" href="./voice.js">
-  <link rel="modulepreload" href="./dictation.js">
 </head>
 <body>
   <canvas id="wall-layer" aria-hidden="true" hidden></canvas>
@@ -430,7 +468,77 @@
     </form>
   </dialog>
 
-  <script type="module" src="./desktop.js"></script>
-  <script type="module" src="./hintergrund.js"></script>
+  <script>
+  // The authenticated HTML already contains the launcher buttons. Remember an
+  // early click while the module graph is loading, without starting an install.
+  (() => {
+    // One-time move of settings saved under the former platform name.
+    try {
+      for (const name of ['clock', 'voice-engine', 'recent-v1']) {
+        const old = localStorage.getItem('craft-' + name);
+        if (old === null) continue;
+        if (localStorage.getItem('desktop-' + name) === null) localStorage.setItem('desktop-' + name, old);
+        localStorage.removeItem('craft-' + name);
+      }
+    } catch {
+      // storage may be blocked
+    }
+    // Same choice as in i18n.js. Wait for the texts instead of flashing German.
+    const root = document.documentElement;
+    const known = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', es: 'es-ES' };
+    let language = null;
+    try {
+      language = localStorage.getItem('desktop-language');
+    } catch {
+      // storage may be blocked
+    }
+    if (!Object.hasOwn(known, language ?? ''))
+      language = [...(navigator.languages || []), navigator.language].filter(Boolean).map((tag) => String(tag).slice(0, 2).toLowerCase()).find((code) => Object.hasOwn(known, code)) || 'en';
+    if (language !== 'de') {
+      root.dataset.translating = '';
+      setTimeout(() => delete root.dataset.translating, 2500);
+    }
+    const now = new Date();
+    const time = now.toLocaleTimeString(known[language], { hour: '2-digit', minute: '2-digit' });
+    for (const id of ['clock-time', 'tray-time']) document.getElementById(id).textContent = time;
+    document.getElementById('clock-date').textContent = now.toLocaleDateString(known[language], { dateStyle: 'full' });
+    document.getElementById('tray-date').textContent = now.toLocaleDateString(known[language], {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+    });
+    document.getElementById('clock').hidden = localStorage.getItem('desktop-clock') === 'off';
+    const theme = localStorage.getItem('klani-desktop-theme');
+    if (theme && theme !== 'system') document.documentElement.dataset.theme = theme;
+    // Own programs replace the suggestions in the dock; do not flash the latter.
+    if (localStorage.getItem('desktop-dock') === 'own') root.dataset.dock = 'own';
+    // Symbols chosen by the user, see own-icons.js.
+    try {
+      const own = JSON.parse(localStorage.getItem('desktop-icons')) || {};
+      for (const button of document.querySelectorAll('#desktop-icons button')) {
+        const url = Object.hasOwn(own, button.dataset.appId) && own[button.dataset.appId];
+        if (/^data:image\/(?:webp|png);base64,/.test(url)) button.querySelector('img').src = url;
+      }
+    } catch {
+      // storage may be blocked
+    }
+    // Locked, but not yet logged out at the server, see session.js.
+    if (localStorage.getItem('desktop-locked') !== null) root.dataset.locked = '';
+    const notice = document.getElementById('boot-notice');
+    function earlyClick(event) {
+      const button = event.target.closest(
+        'button[data-app-id],button[data-open],#voice-trigger,#voice-options,#ai-trigger,#logout',
+      );
+      if (!button) return;
+      document.body.dataset.pending = button.dataset.appId || button.dataset.open || button.id;
+      notice.textContent =
+        (button.getAttribute('aria-label') || button.textContent.trim() || 'Desktop') + ' wird vorbereitet …';
+      notice.hidden = false;
+    }
+    document.addEventListener('click', earlyClick);
+    document.addEventListener('desktop-ready', () => document.removeEventListener('click', earlyClick), { once: true });
+  })();
+  </script>
+  <script type="module" src="./start.js"></script>
 </body>
 </html>

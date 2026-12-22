@@ -47,6 +47,16 @@ async function sha256(bytes) {
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+// Some networks cut connections at random, the next try usually gets through.
+async function again(tries, run) {
+  for (let n = 1; ; n++) {
+    try { return await run(); } catch (error) {
+      if (n >= tries) throw error;
+      await new Promise((resolve) => setTimeout(resolve, Math.min(200 * 2 ** n, 3000) + Math.random() * 200));
+    }
+  }
+}
+
 let filling;
 function fillShell() {
   filling ||= loadShell().finally(() => { filling = null; });
@@ -64,9 +74,11 @@ async function loadShell() {
       const known = await caches.match(path);
       if (known && (await sha256(await known.clone().arrayBuffer())) === SHELL.files[name]) return cache.put(path, known);
     }
-    const answer = await fetch(path, { cache: 'no-store', credentials: 'same-origin', redirect: 'error' });
+    const { answer, bytes } = await again(10, async () => {
+      const answer = await fetch(path, { cache: 'no-store', credentials: 'same-origin', redirect: 'error' });
+      return { answer, bytes: await answer.arrayBuffer() };
+    });
     if (answer.status !== 200) throw new Error(path + ': ' + answer.status);
-    const bytes = await answer.arrayBuffer();
     // Hosting may add to pages on the way, everything else has to match exactly.
     if (!page && (await sha256(bytes)) !== SHELL.files[name]) throw new Error(path + ': checksum');
     const headers = new Headers(answer.headers);
@@ -77,7 +89,7 @@ async function loadShell() {
   // Pages last: by then the server is known to deliver this version.
   const names = Object.keys(SHELL.files), pages = names.filter((name) => name.endsWith('.html'));
   const rest = names.filter((name) => !name.endsWith('.html'));
-  await Promise.all(Array.from({ length: 6 }, async () => {
+  await Promise.all(Array.from({ length: 3 }, async () => {
     while (rest.length) await load(rest.pop());
   }));
   for (const name of pages) await load(name);
@@ -121,7 +133,7 @@ async function respondShell(request, path) {
   try {
     return await fetch(request);
   } catch {
-    return (await fallbackCached(path)) || Response.error();
+    return (await fallbackCached(path)) || again(3, () => fetch(request)).catch(() => Response.error());
   }
 }
 

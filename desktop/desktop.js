@@ -159,7 +159,10 @@ async function registerWorker() {
   if (!('serviceWorker' in navigator)) {
     throw new Error('Dieser Browser unterstützt keine Service Worker.');
   }
-  const registration = await navigator.serviceWorker.register(getTrustedSwScriptUrl(), { scope: '/', updateViaCache: 'none' });
+  const register = () => navigator.serviceWorker.register(getTrustedSwScriptUrl(), { scope: '/', updateViaCache: 'none' });
+  const later = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  // Its two files may get lost on the way as well.
+  const registration = await register().catch(() => later(1000).then(register)).catch(() => later(4000).then(register));
   await navigator.serviceWorker.ready;
   offerUpdates(registration, () => !state.windows.size || askConfirmDialog('Desktop neu laden?',
     'Alle offenen Fenster werden geschlossen. Speichere vorher deine Änderungen.'));

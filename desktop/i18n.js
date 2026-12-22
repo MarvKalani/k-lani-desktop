@@ -140,9 +140,17 @@ export async function setLanguage(next, { save = true } = {}) {
   if (!Object.hasOwn(LANGUAGES, next)) return;
   let texts = null;
   if (next !== 'de') {
-    const response = await fetch('./lang/' + next + '.json');
-    if (!response.ok) throw Error('Sprache konnte nicht geladen werden.');
-    texts = await response.json();
+    // Again if the network cuts the connection.
+    for (let n = 1; !texts; n++) {
+      try {
+        const response = await fetch('./lang/' + next + '.json');
+        if (!response.ok) throw Error('Sprache konnte nicht geladen werden.');
+        texts = await response.json();
+      } catch (error) {
+        if (n === 4) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 250 * n));
+      }
+    }
   }
   useTexts(next, texts);
   if (save) localStorage.setItem(KEY, next);

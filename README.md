@@ -19,7 +19,7 @@ Der Desktop enthält keine Programme. Er weiß nur, **wie** man sie installiert,
 
 Oben links unter „Desktop“ steht die Version als Jahr.Monat.Tag der Veröffentlichung, zum Beispiel 26.12.20. Weitere Veröffentlichungen am selben Tag heißen 26.12.20.2, 26.12.20.3 und so weiter. So ist sie auf jedem Screenshot zu sehen.
 
-**Sperren** schließt alle Programme und wirkt sofort in allen Tabs. Deine Dateien bleiben im Browser. Einmal angemeldet, startet der Desktop bis dahin auch ohne Internet, und im Kontrollzentrum lässt er sich als App installieren (Chrome und Edge, auf iPhone und iPad über „Zum Home-Bildschirm“). [desktop/shell.js](desktop/shell.js) listet dafür alle Dateien mit Prüfsumme und wird erzeugt, nicht von Hand geändert.
+**Sperren** schließt alle Programme und wirkt sofort in allen Tabs. Deine Dateien bleiben im Browser. Einmal angemeldet, startet der Desktop bis dahin auch ohne Internet, und im Kontrollzentrum lässt er sich als App installieren (Chrome und Edge, auf iPhone und iPad über „Zum Home-Bildschirm“). [desktop/shell.js](desktop/shell.js) listet dafür alle Dateien mit Prüfsumme und wird erzeugt, nicht von Hand geändert. Ebenso [desktop/start.js](desktop/start.js): Es fasst alle Module zusammen, damit der Start mit wenigen Anfragen auskommt. Bricht ein Netz Verbindungen ab, fordert die Seite verlorene Dateien erneut an.
 
 Die Oberfläche gibt es auf Deutsch, Englisch, Französisch und Spanisch. Beim ersten Besuch gilt die Sprache des Browsers, sonst Englisch. Die Wahl wird gemerkt, umstellen lässt sie sich im Kontrollzentrum oben rechts. Die Texte liegen in [desktop/lang](desktop/lang), je Sprache eine Datei.
 
