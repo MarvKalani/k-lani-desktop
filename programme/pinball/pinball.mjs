@@ -5,7 +5,8 @@
 // standup targets, mystery kickouts, Hurry-Up jackpots, true 128x32 amber LED DMD,
 // race / crypt / stunt-ring mechanics, multi-ball wizard modes, exact 24-degree
 // tangent inlanes, authoritative flippers, physical spring plunger, temporary 4s TILT,
-// multi-genre Jukebox (12 tracks + custom MP3 import), customizable keys, gamepad & highscores.
+// multi-genre Jukebox (12 tracks + custom MP3 import), customizable keys, gamepad & highscores,
+// aimable flippers, a goal line that always names the next shot, rivals and medals.
 // Pure ESM, zero external dependencies, zero <form> tags (sandbox="allow-scripts" safe).
 
 const STYLE = `
@@ -24,6 +25,11 @@ const STYLE = `
 .pb-cabinet{height:100%;max-height:100%;max-width:100%;width:fit-content;display:flex;flex-direction:column;align-items:stretch;background:linear-gradient(90deg,#252d4e 0%,#0b0e1e 4%,#0b0e1e 96%,#252d4e 100%);border:2px solid #4d63a1;border-radius:14px;box-shadow:0 24px 64px rgba(0,0,0,.84),0 0 42px rgba(57,229,255,.16),inset 0 0 0 1px rgba(255,255,255,.12);overflow:hidden;position:relative}
 .pb-dmd-wrap{flex:none;width:100%;padding:6px 8px 5px;background:linear-gradient(180deg,#1e243c,#0c1020);border-bottom:2px solid #3f4c75;display:flex;flex-direction:column;align-items:center;gap:4px}
 .pb-dmd{width:100%;max-width:480px;aspect-ratio:4/1;display:block;border-radius:5px;border:2px solid #63441b;background:#100801;box-shadow:inset 0 0 18px rgba(0,0,0,.92),0 0 16px rgba(255,148,20,.2)}
+.pb-goal{width:100%;max-width:480px;min-height:19px;font:750 12px/1.25 system-ui,sans-serif;text-align:center;color:#fff3cf;background:#080c1c;border:1px solid #39487a;border-radius:5px;padding:2px 8px}
+.pb-goal.hurry{color:#1b0c00;background:#ffc14a;border-color:#ffe7ad}
+.pb-medals{font-size:11px;letter-spacing:.12em;color:#3b4977}
+.pb-medals b{color:#ffd97d;font-weight:400}
+.pb-near{color:#ffd97d!important;font-weight:700}
 .pb-missions{width:100%;max-width:480px;display:flex;gap:5px;justify-content:center;align-items:center}
 .pb-star{flex:1;font:800 9.5px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.04em;text-align:center;padding:2px 4px;border-radius:4px;border:1px solid #2a3458;background:#0a0e1d;color:#5f709c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pb-star.active{color:#120800;background:linear-gradient(180deg,#ffe08a,#ff9b19);border-color:#fff2bd;box-shadow:0 0 10px rgba(255,170,34,.6)}
@@ -138,6 +144,32 @@ const STYLE = `
 const TRANSLATIONS = {
   en: {
     "Neues Spiel": "New game",
+    "Nochmal spielen": "Play again",
+    "Tisch wählen und losspielen": "Choose a table and play",
+    "TILT! Flipper gleich wieder frei": "TILT! Flippers are back in a moment",
+    "Skill-Shot: Mit den Flippern das goldene Licht verschieben": "Skill shot: move the golden light with the flippers",
+    "HURRY-UP einlösen, schnell!": "Cash in the HURRY-UP, quick!",
+    "Burgtor zerstören: noch {0} Treffer": "Destroy the castle gate: {0} hits left",
+    "Rampen und Boxenstopp: SUPER-JACKPOT": "Ramps and pit stop: SUPER JACKPOT",
+    "SUPER-JACKPOT: {0} treffen": "SUPER JACKPOT: hit the {0}",
+    "JACKPOT: {0} treffen": "JACKPOT: hit the {0}",
+    "Kugel einschließen: {0} ({1}/3)": "Lock the ball: {0} ({1}/3)",
+    "Platz {0}: Rampen abwechselnd treffen, 2 Plätze auf einmal": "Place {0}: alternate the ramps to pass 2 cars at once",
+    "Feuerringe zünden: {0} von 3": "Light the fire rings: {0} of 3",
+    "Tor offen: {0} treffen, Siegel brechen": "Gate open: hit the {0}, break a seal",
+    "Mission starten: {0} treffen": "Start a mission: hit the {0}",
+    "Bumper treffen: noch {0}": "Hit the bumpers: {0} left",
+    "Rampe oder Orbit: noch {0}": "Ramp or orbit: {0} left",
+    "Zielscheiben abräumen: noch {0}": "Knock down targets: {0} left",
+    "Rampen, Orbit oder Kern: noch {0}": "Ramps, orbit or core: {0} left",
+    "Nova-Kern treffen: noch {0}": "Hit the nova core: {0} left",
+    "Nova-Kern": "nova core",
+    "Boxenstopp": "pit stop",
+    "Sarg": "coffin",
+    "Stunt-Loch": "stunt hole",
+    "Nur noch {0} Punkte bis {1}": "Only {0} points short of {1}",
+    "Medaillen: Bronze, Silber, Gold und Meistermodus": "Medals: bronze, silver, gold and wizard mode",
+    "So zielst du: Triffst du die Kugel nahe am Drehpunkt, fliegt sie zur eigenen Seite. An der Flipperspitze fliegt sie auf die andere Seite. Leuchtende Pfeile zeigen das nächste Ziel.": "How to aim: hit the ball near the pivot and it flies to the same side. At the tip of the flipper it flies across the table. Glowing arrows show the next target.",
     "Pause": "Pause",
     "Weiter": "Resume",
     "Musik": "Music",
@@ -208,6 +240,32 @@ const TRANSLATIONS = {
   },
   fr: {
     "Neues Spiel": "Nouvelle partie",
+    "Nochmal spielen": "Rejouer",
+    "Tisch wählen und losspielen": "Choisis une table et joue",
+    "TILT! Flipper gleich wieder frei": "TILT ! Les flippers reviennent vite",
+    "Skill-Shot: Mit den Flippern das goldene Licht verschieben": "Skill shot : déplace la lumière dorée avec les flippers",
+    "HURRY-UP einlösen, schnell!": "Encaisse le HURRY-UP, vite !",
+    "Burgtor zerstören: noch {0} Treffer": "Détruis la porte : encore {0} coups",
+    "Rampen und Boxenstopp: SUPER-JACKPOT": "Rampes et stand : SUPER JACKPOT",
+    "SUPER-JACKPOT: {0} treffen": "SUPER JACKPOT : vise {0}",
+    "JACKPOT: {0} treffen": "JACKPOT : vise {0}",
+    "Kugel einschließen: {0} ({1}/3)": "Verrouille la bille : {0} ({1}/3)",
+    "Platz {0}: Rampen abwechselnd treffen, 2 Plätze auf einmal": "Place {0} : alterne les rampes pour doubler 2 voitures",
+    "Feuerringe zünden: {0} von 3": "Allume les anneaux de feu : {0} sur 3",
+    "Tor offen: {0} treffen, Siegel brechen": "Porte ouverte : vise {0}, brise un sceau",
+    "Mission starten: {0} treffen": "Lance une mission : vise {0}",
+    "Bumper treffen: noch {0}": "Touche les bumpers : encore {0}",
+    "Rampe oder Orbit: noch {0}": "Rampe ou orbite : encore {0}",
+    "Zielscheiben abräumen: noch {0}": "Abats les cibles : encore {0}",
+    "Rampen, Orbit oder Kern: noch {0}": "Rampes, orbite ou noyau : encore {0}",
+    "Nova-Kern treffen: noch {0}": "Vise le noyau Nova : encore {0}",
+    "Nova-Kern": "le noyau Nova",
+    "Boxenstopp": "le stand",
+    "Sarg": "le cercueil",
+    "Stunt-Loch": "le trou à cascades",
+    "Nur noch {0} Punkte bis {1}": "Plus que {0} points jusqu’à {1}",
+    "Medaillen: Bronze, Silber, Gold und Meistermodus": "Médailles : bronze, argent, or et mode ultime",
+    "So zielst du: Triffst du die Kugel nahe am Drehpunkt, fliegt sie zur eigenen Seite. An der Flipperspitze fliegt sie auf die andere Seite. Leuchtende Pfeile zeigen das nächste Ziel.": "Pour viser : près de l’axe du flipper, la bille part du même côté. À la pointe, elle traverse la table. Les flèches lumineuses montrent la prochaine cible.",
     "Pause": "Pause",
     "Weiter": "Reprendre",
     "Musik": "Musique",
@@ -278,6 +336,32 @@ const TRANSLATIONS = {
   },
   es: {
     "Neues Spiel": "Nueva partida",
+    "Nochmal spielen": "Jugar otra vez",
+    "Tisch wählen und losspielen": "Elige una mesa y juega",
+    "TILT! Flipper gleich wieder frei": "¡TILT! Los flippers vuelven enseguida",
+    "Skill-Shot: Mit den Flippern das goldene Licht verschieben": "Skill shot: mueve la luz dorada con los flippers",
+    "HURRY-UP einlösen, schnell!": "¡Cobra el HURRY-UP, rápido!",
+    "Burgtor zerstören: noch {0} Treffer": "Destruye la puerta: faltan {0} golpes",
+    "Rampen und Boxenstopp: SUPER-JACKPOT": "Rampas y box: SUPER JACKPOT",
+    "SUPER-JACKPOT: {0} treffen": "SUPER JACKPOT: apunta y dispara, {0}",
+    "JACKPOT: {0} treffen": "JACKPOT: apunta y dispara, {0}",
+    "Kugel einschließen: {0} ({1}/3)": "Bloquea la bola: {0} ({1}/3)",
+    "Platz {0}: Rampen abwechselnd treffen, 2 Plätze auf einmal": "Puesto {0}: alterna las rampas y adelanta a 2",
+    "Feuerringe zünden: {0} von 3": "Enciende los aros de fuego: {0} de 3",
+    "Tor offen: {0} treffen, Siegel brechen": "Puerta abierta: {0}, rompe un sello",
+    "Mission starten: {0} treffen": "Inicia una misión: {0}",
+    "Bumper treffen: noch {0}": "Golpea los bumpers: faltan {0}",
+    "Rampe oder Orbit: noch {0}": "Rampa u órbita: faltan {0}",
+    "Zielscheiben abräumen: noch {0}": "Derriba los blancos: faltan {0}",
+    "Rampen, Orbit oder Kern: noch {0}": "Rampas, órbita o núcleo: faltan {0}",
+    "Nova-Kern treffen: noch {0}": "Dispara al núcleo Nova: faltan {0}",
+    "Nova-Kern": "el núcleo Nova",
+    "Boxenstopp": "el box",
+    "Sarg": "el ataúd",
+    "Stunt-Loch": "el hoyo acrobático",
+    "Nur noch {0} Punkte bis {1}": "Solo faltan {0} puntos para {1}",
+    "Medaillen: Bronze, Silber, Gold und Meistermodus": "Medallas: bronce, plata, oro y modo maestro",
+    "So zielst du: Triffst du die Kugel nahe am Drehpunkt, fliegt sie zur eigenen Seite. An der Flipperspitze fliegt sie auf die andere Seite. Leuchtende Pfeile zeigen das nächste Ziel.": "Cómo apuntar: cerca del eje del flipper, la bola sale hacia el mismo lado. En la punta cruza la mesa. Las flechas luminosas muestran el siguiente objetivo.",
     "Pause": "Pausa",
     "Weiter": "Continuar",
     "Musik": "Música",
@@ -354,7 +438,7 @@ const TRANSLATIONS = {
 
 const W = 480;
 const H = 1160;
-const VIEW_H = 660;
+const VIEW_H = 800;
 const R = 11;
 const GRAVITY = 760;
 const MAX_SPEED = 1780;
@@ -415,8 +499,8 @@ function buildTableGeometry(spec) {
   const cos24 = Math.cos(restRad);
   const tan24 = Math.tan(restRad);
 
-  const lfDef = spec.lowerFlippers?.[0] || { x: 132, y: 768 + DY, length: 78, rBase: 11, rTip: 7.5 };
-  const rfDef = spec.lowerFlippers?.[1] || { x: 318, y: 768 + DY, length: 78, rBase: 11, rTip: 7.5 };
+  const lfDef = spec.lowerFlippers?.[0] || { x: 132, y: 768 + DY, length: 80, rBase: 11, rTip: 7.5 };
+  const rfDef = spec.lowerFlippers?.[1] || { x: 318, y: 768 + DY, length: 80, rBase: 11, rTip: 7.5 };
 
   const inlaneEndLeftX = lfDef.x + lfDef.rBase * sin24;
   const inlaneEndRightX = rfDef.x - rfDef.rBase * sin24;
@@ -468,6 +552,8 @@ function buildTableGeometry(spec) {
     { x1: 18, y1: 526 + DY, x2: 46, y2: 572 + DY, restitution: 0.38, tag: 'rubber' },
     { x1: 432, y1: 526 + DY, x2: 404, y2: 572 + DY, restitution: 0.38, tag: 'rubber' },
     ...slingSegments,
+    // Closes the pocket between the pivot of an upper flipper and the wall.
+    ...(spec.upperFlippers || []).map((f) => ({ x1: f.x, y1: f.y, x2: f.side === 'left' ? 18 : SHOOTER_X, y2: f.y + 36, restitution: 0.3, tag: 'guide' })),
   ];
 
   const posts = [
@@ -529,7 +615,7 @@ function buildTableGeometry(spec) {
     segments, posts,
     bumpers: spec.bumpers,
     gargoylePosts: spec.gargoylePosts || [],
-    centerPost: spec.centerPost || null,
+    centerPost: spec.centerPost || { x: 225, y: 1064, r: 7, alwaysUp: false },
     captiveBall: spec.captiveBall || null,
     castleGate: spec.castleGate || null,
     turntable: spec.turntable || null,
@@ -582,20 +668,20 @@ export const TABLES = [
     skillShotLane: 1,
     wizardName: 'SUPERNOVA!!',
     saucerLabel: 'NOVA',
-    helpText: 'Hoher Weltraum-Tisch! Missionen im Nova-Kern (5 → SUPERNOVA!), Hyper-Rampe, oberer Nebula-Bumper-Cluster, N-O-V-A Standup-Bank für HURRY-UP, Warp-Mystery-Loch für Sofort-Boni & Multiball!',
+    helpText: 'Hoher Weltraum-Tisch! Missionen im Nova-Kern (5 → SUPERNOVA!), Hyper- und Warp-Rampe, oberer Nebula-Bumper-Cluster, N-O-V-A Standup-Bank für HURRY-UP, Warp-Mystery-Loch für Sofort-Boni & Multiball!',
     missions: [
-      { id: 0, code: 'MTR', name: 'METEOR STORM', target: 8, time: 28, reward: 75000, color: '#39e5ff', hint: 'HIT BUMPERS' },
-      { id: 1, code: 'RMP', name: 'HYPER RAMP', target: 3, time: 30, reward: 100000, color: '#ff47a3', hint: 'SHOOT RAMP' },
-      { id: 2, code: 'SHD', name: 'SHIELD BREAK', target: 6, time: 32, reward: 125000, color: '#63a4ff', hint: 'DROP TARGETS' },
-      { id: 3, code: 'WRP', name: 'WARP RUSH', target: 4, time: 30, reward: 175000, color: '#ffd670', hint: 'MAJOR SHOTS' },
-      { id: 4, code: 'MEL', name: 'CORE MELTDOWN', target: 3, time: 26, reward: 250000, color: '#ff5d47', hint: 'SHOOT NOVA' },
+      { id: 0, code: 'MTR', name: 'METEOR STORM', target: 7, time: 45, reward: 75000, color: '#39e5ff', hint: 'HIT BUMPERS' },
+      { id: 1, code: 'RMP', name: 'HYPER RAMP', target: 2, time: 45, reward: 100000, color: '#ff47a3', hint: 'SHOOT RAMP' },
+      { id: 2, code: 'SHD', name: 'SHIELD BREAK', target: 4, time: 50, reward: 125000, color: '#63a4ff', hint: 'DROP TARGETS' },
+      { id: 3, code: 'WRP', name: 'WARP RUSH', target: 3, time: 45, reward: 175000, color: '#ffd670', hint: 'MAJOR SHOTS' },
+      { id: 4, code: 'MEL', name: 'CORE MELTDOWN', target: 2, time: 45, reward: 250000, color: '#ff5d47', hint: 'SHOOT NOVA' },
     ],
     defaultScores: [
-      { name: 'KLA', score: 150000 },
-      { name: 'NVA', score: 95000 },
-      { name: 'ARC', score: 55000 },
-      { name: 'G50', score: 30000 },
-      { name: 'PIN', score: 15000 },
+      { name: 'KLA', score: 10000000 },
+      { name: 'NVA', score: 5000000 },
+      { name: 'ARC', score: 2500000 },
+      { name: 'G50', score: 1200000 },
+      { name: 'PIN', score: 500000 },
     ],
     geometry: buildTableGeometry({
       extraSegments: [
@@ -610,7 +696,7 @@ export const TABLES = [
         { id: 0, x: 186, y: 236, r: 24, kick: 700, points: 2000, color: '#39e5ff' },
         { id: 1, x: 288, y: 230, r: 24, kick: 700, points: 2000, color: '#ff47a3' },
         { id: 2, x: 236, y: 318, r: 24, kick: 720, points: 2000, color: '#ffaa22' },
-        { id: 3, x: 226, y: 516, r: 21, kick: 720, points: 2500, color: '#7dffbd' },
+        { id: 3, x: 332, y: 318, r: 21, kick: 720, points: 2500, color: '#7dffbd' },
       ],
       rollovers: [
         { id: 0, label: 'N', x: 172.5, y: 130, r: 14 },
@@ -639,11 +725,19 @@ export const TABLES = [
       ramps: [
         {
           id: 0,
-          gate: { x: 152, y: 468, rx: 24, ry: 20 },
+          gate: { x: 152, y: 468, rx: 30, ry: 20 },
           ctrl: [[148, 464], [122, 310], [82, 152], [40, 126], [32, 260], [36, 520], [52, 740], [72, 910]],
           exitVel: { vx: 28, vy: 210 },
           label: 'HYPER RAMP!',
           color: '#ff47a3',
+        },
+        {
+          id: 1,
+          gate: { x: 312, y: 468, rx: 30, ry: 20 },
+          ctrl: [[312, 468], [342, 318], [374, 190], [412, 176], [414, 310], [410, 560], [396, 750], [378, 910]],
+          exitVel: { vx: -28, vy: 210 },
+          label: 'WARP RAMP!',
+          color: '#39e5ff',
         },
       ],
       upperFlippers: [
@@ -661,12 +755,14 @@ export const TABLES = [
         ['D-R-I-V', 102, 214, '#7bf5ff'],
         ['A-C-E', 376, 272, '#ff9ed1'],
         ['HYPER RAMP', 162, 502, '#ffe08a'],
+        ['WARP RAMP', 312, 502, '#7bf5ff'],
         ['WARP MYSTERY', 336, 558, '#ffd670'],
         ['ORBIT', 44, 360, '#7bf5ff'],
       ],
       arrows: {
         saucer: [128, 464, -0.35],
         ramp: [168, 526, -0.25],
+        ramp2: [296, 526, 0.25],
         orbit: [44, 396, 0],
         bump: [236, 384, 0],
         bank: [108, 292, -Math.PI / 2],
@@ -700,11 +796,11 @@ export const TABLES = [
       { id: 4, code: 'P1', name: 'POLE P1', target: 1, time: 99, reward: 260000, color: '#ff2f92', hint: 'REDLINE!!' },
     ],
     defaultScores: [
-      { name: 'TRB', score: 165000 },
-      { name: 'N2O', score: 105000 },
-      { name: 'A40', score: 62000 },
-      { name: 'OUT', score: 34000 },
-      { name: 'RPM', score: 15000 },
+      { name: 'TRB', score: 80000000 },
+      { name: 'N2O', score: 40000000 },
+      { name: 'A40', score: 20000000 },
+      { name: 'OUT', score: 8000000 },
+      { name: 'RPM', score: 3000000 },
     ],
     geometry: buildTableGeometry({
       apronTheme: 'racing',
@@ -712,7 +808,7 @@ export const TABLES = [
       slings: [
         [[360, 848], [360, 946], [306, 978]],
       ],
-      centerPost: { x: 225, y: 1064, r: 7, alwaysUp: true },
+      centerPost: { x: 225, y: 1064, r: 7, alwaysUp: false },
       captiveBall: { x: 342, restY: 298, minY: 234, maxY: 312, r: 10.5, targetY: 224 },
       rolloverDividers: [
         [130, 102, 130, 154],
@@ -738,7 +834,7 @@ export const TABLES = [
       bumpers: [
         { id: 0, x: 148, y: 232, r: 19, kick: 720, points: 2000, color: '#ff7b29' },
         { id: 1, x: 202, y: 204, r: 19, kick: 720, points: 2000, color: '#00f0ff' },
-        { id: 2, x: 225, y: 548, r: 20, kick: 720, points: 2500, color: '#ff2f92' },
+        { id: 2, x: 190, y: 316, r: 20, kick: 720, points: 2500, color: '#ff2f92' },
       ],
       rollovers: [
         { id: 0, label: 'S', x: 152, y: 126, r: 13 },
@@ -768,7 +864,7 @@ export const TABLES = [
       ramps: [
         {
           id: 0,
-          gate: { x: 142, y: 420, rx: 24, ry: 20 },
+          gate: { x: 142, y: 420, rx: 30, ry: 20 },
           ctrl: [[142, 420], [176, 308], [248, 224], [346, 174], [404, 214], [412, 470], [398, 720], [378, 910]],
           exitVel: { vx: -28, vy: 210 },
           label: 'LEFT X-RAMP!',
@@ -776,7 +872,7 @@ export const TABLES = [
         },
         {
           id: 1,
-          gate: { x: 308, y: 420, rx: 24, ry: 20 },
+          gate: { x: 308, y: 420, rx: 30, ry: 20 },
           ctrl: [[308, 420], [274, 308], [202, 224], [104, 174], [46, 214], [38, 470], [52, 720], [72, 910]],
           exitVel: { vx: 28, vy: 210 },
           label: 'RIGHT X-RAMP!',
@@ -843,11 +939,11 @@ export const TABLES = [
       { id: 4, code: 'XII', name: 'MIDNIGHT', target: 1, time: 99, reward: 280000, color: '#ffd670', hint: 'BLOOD MOON!' },
     ],
     defaultScores: [
-      { name: 'VMP', score: 175000 },
-      { name: 'HEX', score: 110000 },
-      { name: 'RIP', score: 66000 },
-      { name: 'DRK', score: 38000 },
-      { name: 'BAT', score: 18000 },
+      { name: 'VMP', score: 60000000 },
+      { name: 'HEX', score: 30000000 },
+      { name: 'RIP', score: 12000000 },
+      { name: 'DRK', score: 4000000 },
+      { name: 'BAT', score: 1000000 },
     ],
     geometry: buildTableGeometry({
       apronTheme: 'gothic',
@@ -862,7 +958,7 @@ export const TABLES = [
         { x: 326, y: 1034, length: 82, rBase: 11.5, rTip: 7.5 },
       ],
       centerPost: { x: 225, y: 1066, r: 7, alwaysUp: false },
-      castleGate: { x1: 186, y: 204, x2: 264, maxHp: 4 },
+      castleGate: { x1: 176, y: 204, x2: 274, maxHp: 4 },
       turntable: { x: 225, y: 454, r: 48, omega: 3.6, accel: 460 },
       rolloverDividers: [
         [132, 104, 132, 156],
@@ -881,12 +977,12 @@ export const TABLES = [
       extraPosts: [
         { x: 72, y: 360, r: 5 }, { x: 96, y: 180, r: 5 },
         { x: 394, y: 272, r: 5 }, { x: 404, y: 374, r: 5 },
-        { x: 186, y: 204, r: 7 }, { x: 264, y: 204, r: 7 },
+        { x: 176, y: 204, r: 7 }, { x: 274, y: 204, r: 7 },
       ],
       bumpers: [
         { id: 0, x: 136, y: 268, r: 22, kick: 710, points: 2200, color: '#2ef5a0' },
         { id: 1, x: 314, y: 268, r: 22, kick: 710, points: 2200, color: '#b366ff' },
-        { id: 2, x: 225, y: 660, r: 21, kick: 720, points: 2500, color: '#ff4265' },
+        { id: 2, x: 338, y: 512, r: 21, kick: 720, points: 2500, color: '#ff4265' },
       ],
       rollovers: [
         { id: 0, label: 'D', x: 156, y: 136, r: 14 },
@@ -971,11 +1067,11 @@ export const TABLES = [
       { id: 4, code: 'FMX', name: 'MEGA JUMP', target: 1, time: 99, reward: 250000, color: '#ffd670', hint: 'ALL 3 RINGS!' },
     ],
     defaultScores: [
-      { name: 'FMX', score: 185000 },
-      { name: 'PYR', score: 118000 },
-      { name: 'JMP', score: 72000 },
-      { name: 'MX1', score: 42000 },
-      { name: 'DIR', score: 18000 },
+      { name: 'FMX', score: 80000000 },
+      { name: 'PYR', score: 40000000 },
+      { name: 'JMP', score: 20000000 },
+      { name: 'MX1', score: 10000000 },
+      { name: 'DIR', score: 4000000 },
     ],
     geometry: buildTableGeometry({
       apronTheme: 'moto',
@@ -1040,7 +1136,7 @@ export const TABLES = [
         {
           id: 0,
           fireRingId: 0,
-          gate: { x: 120, y: 526, rx: 24, ry: 20 },
+          gate: { x: 120, y: 526, rx: 30, ry: 20 },
           ctrl: [[120, 526], [148, 377], [116, 224], [58, 160], [34, 290], [38, 540], [54, 750], [72, 910]],
           exitVel: { vx: 28, vy: 210 },
           label: 'FMX JUMP!',
@@ -1049,7 +1145,7 @@ export const TABLES = [
         {
           id: 1,
           fireRingId: 2,
-          gate: { x: 332, y: 526, rx: 24, ry: 20 },
+          gate: { x: 332, y: 526, rx: 30, ry: 20 },
           ctrl: [[332, 526], [327, 377], [358, 224], [400, 178], [412, 310], [410, 560], [396, 750], [378, 910]],
           exitVel: { vx: -28, vy: 210 },
           label: 'BACKFLIP!',
@@ -1130,6 +1226,10 @@ export function createGame({ started = true, tableId = 'nova' } = {}) {
     ballNumber: 1,
     totalBalls: 3,
     extraBalls: 0,
+    extraBallsWon: 0,
+    bumperChain: 0,
+    bumperChainTimer: 0,
+    wizardRuns: 0,
     rankBonus: 1,
     baseBonus: 0,
     bonusCounting: false,
@@ -1162,6 +1262,7 @@ export function createGame({ started = true, tableId = 'nova' } = {}) {
     // Stunt / Fire-Ring mode (Nitro Motocross)
     fireRingsLit: geom.fireRings.map(() => false),
     fireRingsFlash: geom.fireRings.map(() => 0),
+    fireRingHeat: geom.fireRings.map(() => 0),
     stuntRank: 1,
     lockLit: false,
     lockHits: 0,
@@ -1286,12 +1387,79 @@ function shake(game, amount) {
 }
 
 function addScore(game, pts, bonusAdd = 0) {
-  const rankFactor = (game.supernova ? game.rankBonus * 2 : game.rankBonus) * (game.feverTimer > 0 ? 2 : 1);
+  // Fever and the wizard mode do not multiply each other.
+  const rankFactor = game.rankBonus * (game.supernova || game.feverTimer > 0 ? 2 : 1);
   game.score += Math.round(pts * rankFactor);
   game.baseBonus += Math.round(bonusAdd);
 }
 
+// Extra balls stay special: two a game, after that they are worth points.
+const MAX_EXTRA_BALLS = 2;
+const MAX_BALLS = 4;
+function awardExtraBall(game, x, y, sub) {
+  if (game.extraBallsWon >= MAX_EXTRA_BALLS) {
+    addScore(game, 50000, 0);
+    showBanner(game, 'BIG BONUS!', '+50,000', 2.2);
+    addPopup(game, x, y, '+50,000!', '#ffd670', 1.3);
+    emit(game, 'bankComplete');
+    return;
+  }
+  game.extraBallsWon += 1;
+  game.extraBalls += 1;
+  showBanner(game, 'EXTRA BALL!', sub, 2.5);
+  addPopup(game, x, y, 'EXTRA BALL!', '#ffd670', 1.35);
+  emit(game, 'extraBall');
+}
+
+// What to shoot next, for the goal line and the lit shots on the table. "shots"
+// are named after the parts of the table; "text" is translated by the caller.
+export function currentGoal(game) {
+  const cfg = getTable(game.tableId);
+  const G = cfg.geometry;
+  const ramps = G.ramps.map((ramp) => 'ramp' + ramp.id);
+  const orbits = G.spinners.map((spinner) => 'orbit' + spinner.id);
+  const target = { nova: 'Nova-Kern', turbo: 'Boxenstopp', crypt: 'Sarg', moto: 'Stunt-Loch' }[cfg.id];
+  if (!game.started || game.gameOver) return { text: '', shots: [] };
+  if (game.tilted) return { text: 'TILT! Flipper gleich wieder frei', shots: [] };
+  if (!game.balls.some((ball) => ball.inPlay)) {
+    return { text: 'Skill-Shot: Mit den Flippern das goldene Licht verschieben', shots: ['skill'] };
+  }
+  // The gate blocks the coffin, so it comes first, also during a hurry-up.
+  if (cfg.mode === 'crypt' && !game.gateOpen) return { text: `Burgtor zerstören: noch ${game.gateHp} Treffer`, shots: ['gate'] };
+  if (game.hurryUpTimer > 0) return { text: 'HURRY-UP einlösen, schnell!', shots: [...ramps, 'saucer'], hurry: game.hurryUpTimer / 12 };
+  if (game.supernova) {
+    return cfg.mode === 'race'
+      ? { text: 'Rampen und Boxenstopp: SUPER-JACKPOT', shots: [...ramps, 'saucer'] }
+      : { text: `SUPER-JACKPOT: ${target} treffen`, shots: ['saucer'] };
+  }
+  if (game.multiball) return { text: `JACKPOT: ${target} treffen`, shots: ['saucer'] };
+  if (game.lockLit) return { text: `Kugel einschließen: ${target} (${game.locksCount}/3)`, shots: ['saucer'] };
+  if (cfg.mode === 'race') {
+    const next = game.lastRampId < 0 ? ramps : ramps.filter((name) => name !== 'ramp' + game.lastRampId);
+    return { text: `Platz ${game.racePos}: Rampen abwechselnd treffen, 2 Plätze auf einmal`, shots: next };
+  }
+  if (cfg.mode === 'stunt') {
+    const open = game.fireRingsLit.flatMap((lit, id) => (lit ? [] : ['ring' + id]));
+    return { text: `Feuerringe zünden: ${3 - open.length} von 3`, shots: open };
+  }
+  if (cfg.mode === 'crypt') return { text: `Tor offen: ${target} treffen, Siegel brechen`, shots: ['saucer'] };
+  const mission = game.activeMission;
+  if (!mission) return { text: `Mission starten: ${target} treffen`, shots: ['saucer'] };
+  const left = mission.shotsLeft;
+  return [
+    { text: `Bumper treffen: noch ${left}`, shots: ['bumpers'] },
+    { text: `Rampe oder Orbit: noch ${left}`, shots: [...ramps, ...orbits] },
+    { text: `Zielscheiben abräumen: noch ${left}`, shots: ['bank'] },
+    { text: `Rampen, Orbit oder Kern: noch ${left}`, shots: [...ramps, ...orbits, 'saucer'] },
+    { text: `Nova-Kern treffen: noch ${left}`, shots: ['saucer'] },
+  ][mission.id];
+}
+
 function shiftLanes(game, dir) {
+  // Right after the launch the flippers move the lit skill lane.
+  if (game.skillShotTimer > 0 || !game.balls.some((ball) => ball.inPlay)) {
+    game.skillShotLane = (game.skillShotLane + dir + game.lanes.length) % game.lanes.length;
+  }
   const n = game.lanes.length;
   if (n < 2) return;
   game.lanes = dir > 0
@@ -1322,7 +1490,8 @@ function addTurboSpeed(game, kmh, chargeAdd = 0, x = 225, y = 320) {
   game.speedKmh = Math.min(360, game.speedKmh + kmh);
   game.gear = Math.min(6, 1 + Math.floor((game.speedKmh - 100) / 45));
   if (chargeAdd > 0 && !game.supernova) {
-    game.overtakeCharge += chargeAdd;
+    // Every new race is harder to win than the last one.
+    game.overtakeCharge += chargeAdd / (2 + game.wizardRuns);
     if (game.overtakeCharge >= 100) {
       game.overtakeCharge -= 100;
       overtakeRival(game, 1, x, y);
@@ -1404,6 +1573,7 @@ function startNextMission(game) {
 
 function startSupernova(game) {
   game.supernova = true;
+  game.wizardRuns += 1;
   game.multiball = true;
   game.activeMission = null;
   game.ballSaveTimer = Math.max(game.ballSaveTimer, 15);
@@ -1564,6 +1734,8 @@ function collideCircle(ball, cx, cy, cr, restitution = 0.5, kick = 0) {
 }
 
 function collideFlipper(ball, flipper, fState, game) {
+  // A struck ball is gone; the bat still swinging behind it must not bend the shot.
+  if (game.time < (ball.struckUntil || 0)) return false;
   const cos = Math.cos(fState.angle);
   const sin = Math.sin(fState.angle);
   const tx = flipper.x + cos * flipper.length;
@@ -1604,16 +1776,17 @@ function collideFlipper(ball, flipper, fState, game) {
     Math.abs(fState.angle - flipper.activeAngle) < 0.06;
 
   if (swingingUp && ny < 0.25) {
-    // Authoritative Williams-style solenoid snap calibrated for tall 1160px playfield!
-    const minKick = 920 + 560 * u;
-    const outVn = ball.vx * nx + ball.vy * ny;
-    if (outVn < minKick) {
-      const add = minKick - outVn;
-      ball.vx += nx * add;
-      ball.vy += ny * add;
-    }
-    // Slight directional spin from bat sweep
-    ball.vx += svx * 0.14;
+    // Where the ball sits on the bat decides where it goes: near the pivot it flies
+    // back over the own side, at the tip across the table. The same spot always gives
+    // the same shot, so aiming can be learned. A fast ball still carries some of its way.
+    const reach = Math.max(0, Math.min(1, (u - 0.12) / 0.83));
+    const across = ((-14 + 39 * reach) * Math.PI) / 180;
+    const power = flipper.id === 'left' || flipper.id === 'right' ? 1290 + 170 * reach : 980 + 160 * reach;
+    const dir = flipper.side === 'left' ? 1 : -1;
+    const carried = Math.max(-70, Math.min(70, ball.vx * 0.09));
+    ball.vx = dir * Math.sin(across) * power + carried;
+    ball.vy = -Math.cos(across) * power;
+    ball.struckUntil = game.time + 0.09;
     emit(game, 'flipperHit');
     return true;
   }
@@ -1662,7 +1835,9 @@ function launchFromPlunger(game, ball, power) {
   ball.vy = -(1310 + clamped * 370);
   ball.vx = -4 - clamped * 8;
   game.skillShotTimer = 4.5;
-  if (game.ballSaveTimer <= 0 && !game.multiball) game.ballSaveTimer = 8.0;
+  // The post between the flippers helps for the first moments of each ball.
+  game.centerPostTimer = Math.max(game.centerPostTimer, 20);
+  if (game.ballSaveTimer <= 0 && !game.multiball) game.ballSaveTimer = 12.0;
   emit(game, 'plunger', { power: clamped });
 }
 
@@ -1698,8 +1873,20 @@ export function igniteFireRing(game, ringId, x = 238, y = 340) {
   const cfg = getTable(game.tableId);
   const ring = cfg.geometry.fireRings?.[ringId];
   if (!ring || game.tilted) return false;
-  const alreadyLit = Boolean(game.fireRingsLit[ringId]);
-  game.fireRingsLit[ringId] = true;
+  const alreadyLit = game.supernova || Boolean(game.fireRingsLit[ringId]);
+  const needed = 1 + Math.min(3, game.wizardRuns);
+  if (!alreadyLit) {
+    game.fireRingHeat[ringId] += 1;
+    if (game.fireRingHeat[ringId] < needed) {
+      game.fireRingsFlash[ringId] = 0.7;
+      addScore(game, 9000, 1500);
+      spawnBurst(game, x, y, '#ff6a1a', 14, 260);
+      addPopup(game, x, y - 18, `HEAT ${game.fireRingHeat[ringId]}/${needed}`, '#ff9e52', 1.15);
+      emit(game, 'fireRing', { id: ringId });
+      return true;
+    }
+  }
+  if (!game.supernova) game.fireRingsLit[ringId] = true;
   game.fireRingsFlash[ringId] = 1;
   game.missionsCompleted[ringId] = true;
   const pts = (alreadyLit ? 10000 : 18000) * game.stuntRank;
@@ -1713,7 +1900,9 @@ export function igniteFireRing(game, ringId, x = 238, y = 340) {
 
   if (game.fireRingsLit.length > 0 && game.fireRingsLit.every(Boolean)) {
     game.fireRingsLit.fill(false);
-    game.stuntRank += 1;
+    game.fireRingHeat.fill(0);
+    game.stuntRank = Math.min(3, game.stuntRank + 1);
+    game.wizardRuns += 1;
     game.missionsCompleted = [true, true, true, true, true];
     game.feverTimer = Math.max(game.feverTimer, 18);
     game.multiball = true;
@@ -1794,11 +1983,8 @@ function handleMysteryHole(game, ball) {
   } else if (awardIdx === 4) {
     startHurryUp(game, mh.x, mh.y, 120000);
   } else {
-    game.extraBalls += 1;
     addScore(game, 35000, 6000);
-    showBanner(game, 'MYSTERY!', 'EXTRA BALL!!', 2.5);
-    addPopup(game, mh.x, mh.y - 20, 'EXTRA BALL!', '#ffd670', 1.35);
-    emit(game, 'extraBall');
+    awardExtraBall(game, mh.x, mh.y - 20, 'MYSTERY AWARD');
   }
 }
 
@@ -1819,22 +2005,24 @@ function handleSaucer(game, ball) {
   spawnBurst(game, s.x, s.y, cfg.accent, 20, 290);
   spawnRing(game, s.x, s.y, cfg.accent, 88, 4.5);
 
+  cashHurryUp(game, s.x, s.y);
+
   if (game.supernova) {
-    const sj = 500000;
+    const sj = 250000;
     addScore(game, sj, 20000);
     triggerFlasher(game, '#ffd670', 0.45);
     shake(game, 10);
     game.hitStop = 0.036;
     spawnRing(game, s.x, s.y, '#ffd670', 160, 7);
-    showBanner(game, 'SUPER JACKPOT!', '500,000', 2.8);
-    addPopup(game, s.x + 28, s.y + 18, 'SUPER +500K!', '#ffd670', 1.4);
+    showBanner(game, 'SUPER JACKPOT!', '250,000', 2.8);
+    addPopup(game, s.x + 28, s.y + 18, 'SUPER +250K!', '#ffd670', 1.4);
     emit(game, 'jackpot', { value: sj });
     return;
   }
 
   if (game.multiball) {
     const jp = game.jackpotValue;
-    game.jackpotValue += 25000;
+    game.jackpotValue = Math.min(250000, game.jackpotValue + 25000);
     addScore(game, jp, 10000);
     triggerFlasher(game, '#ffd670', 0.35);
     game.hitStop = 0.032;
@@ -1887,7 +2075,6 @@ function handleSaucer(game, ball) {
 
   if (cfg.mode === 'stunt') {
     addScore(game, 15000, 4000);
-    cashHurryUp(game, s.x, s.y);
     const unlit = game.fireRingsLit.findIndex((x) => !x);
     if (unlit >= 0) {
       igniteFireRing(game, unlit, cfg.geometry.fireRings[unlit].x, cfg.geometry.fireRings[unlit].y);
@@ -1900,8 +2087,7 @@ function handleSaucer(game, ball) {
 
   if (cfg.mode === 'race') {
     addScore(game, 10000, 3000);
-    addTurboSpeed(game, 30, 0, s.x, s.y);
-    overtakeRival(game, 1, s.x, s.y);
+    addTurboSpeed(game, 30, 100, s.x, s.y);
     game.lockHits += 1;
     if (game.lockHits >= 2) {
       game.lockLit = true;
@@ -1934,7 +2120,6 @@ function handleSaucer(game, ball) {
     return;
   }
 
-  if (game.hurryUpTimer > 0) cashHurryUp(game, s.x, s.y);
   if (!game.activeMission) {
     addScore(game, 5000, 2000);
     if (startNextMission(game)) return;
@@ -1958,7 +2143,7 @@ function resetWizardState(game) {
   const cfg = getTable(game.tableId);
   game.supernova = false;
   game.missionsCompleted = [false, false, false, false, false];
-  game.rankBonus += 1;
+  game.rankBonus = Math.min(2, game.rankBonus + 1);
   if (cfg.mode === 'race') {
     game.racePos = 8;
     game.speedKmh = 120;
@@ -1990,6 +2175,7 @@ function handleDrain(game, index) {
         showBanner(game, 'SINGLE BALL', '', 1.2);
       }
       game.multiball = false;
+      game.jackpotValue = 100000;
     }
     emit(game, 'drain');
     return;
@@ -2040,6 +2226,7 @@ function finishBall(game) {
   game.comboTimer = 0;
   game.ballSaveTimer = 0;
   game.magnetTimer = 0;
+  game.centerPostTimer = 0;
   game.bashFlash = 0;
   game.kickbackLit = true;
   if (game.extraBalls > 0) {
@@ -2117,6 +2304,7 @@ export function stepGame(game, dtRaw, inputRaw = defaultInput()) {
     if (game.comboTimer === 0) game.comboCount = 0;
   }
   if (game.feverTimer > 0) game.feverTimer = Math.max(0, game.feverTimer - dt);
+  if (game.bumperChainTimer > 0) game.bumperChainTimer = Math.max(0, game.bumperChainTimer - dt);
   if (game.hitStop > 0) {
     game.hitStop = Math.max(0, game.hitStop - dt);
     return game;
@@ -2265,12 +2453,19 @@ export function stepGame(game, dtRaw, inputRaw = defaultInput()) {
     return game;
   }
 
+  // There is always something to do: the next mission starts by itself.
+  if (
+    curCfg.mode === 'mission' && !game.activeMission && !game.multiball && !game.lockLit && !game.tilted &&
+    game.missionCooldown <= 0 && game.balls.some((ball) => ball.inPlay && ball.lockedTimer <= 0 && ball.y > 200)
+  ) startNextMission(game);
+
   if (game.pendingServe > 0) {
     game.serveDelay -= dt;
     if (game.serveDelay <= 0) {
       game.pendingServe -= 1;
       game.serveDelay = 0.65;
-      serveBall(game, true);
+      if (game.balls.length < MAX_BALLS) serveBall(game, true);
+      else game.pendingServe = 0;
     }
   }
 
@@ -2517,10 +2712,11 @@ export function stepGame(game, dtRaw, inputRaw = defaultInput()) {
               game.kickbackLit = true;
               addScore(game, 15000, 4000);
               triggerFlasher(game, cfg.accent, 0.25);
-              showBanner(game, `${G.bankNames.left} DONE!`, 'LOCK & KICKBACK', 2.2);
+              showBanner(game, `${G.bankNames.left} DONE!`, 'LOCK, POST, KICK', 2.2);
               addPopup(game, 128, 286, 'LOCK LIT!', cfg.accent);
               shake(game, 4.5);
               emit(game, 'bankComplete');
+              game.centerPostTimer = Math.max(game.centerPostTimer, 15);
               if (cfg.mode === 'crypt') {
                 game.magnetTimer = Math.max(game.magnetTimer, 4.0);
                 game.centerPostTimer = Math.max(game.centerPostTimer, 10);
@@ -2546,12 +2742,9 @@ export function stepGame(game, dtRaw, inputRaw = defaultInput()) {
             if (game.aceDown.every(Boolean)) {
               game.aceDown.fill(false);
               game.aceClears += 1;
-              game.jackpotValue += 25000;
+              game.jackpotValue = Math.min(250000, game.jackpotValue + 25000);
               if (game.aceClears % 2 === 0) {
-                game.extraBalls += 1;
-                showBanner(game, 'EXTRA BALL!', `${G.bankNames.right} COMPLETE`, 2.4);
-                addPopup(game, 355, 326, 'EXTRA BALL!', '#ffd670');
-                emit(game, 'extraBall');
+                awardExtraBall(game, 345, 326, `${G.bankNames.right} COMPLETE`);
               } else {
                 showBanner(game, `${G.bankNames.right} DONE!`, 'JACKPOT +25K', 2.0);
                 addPopup(game, 355, 326, 'JP +25K', cfg.accent2);
@@ -2655,12 +2848,19 @@ export function stepGame(game, dtRaw, inputRaw = defaultInput()) {
         if (collideCircle(ball, bump.x, bump.y, bump.r, 0.85, game.tilted ? 0 : bump.kick)) {
           if (!game.tilted) {
             game.bumperFlash[bump.id] = 1;
-            const pts = game.multiball ? bump.points * 2 : bump.points;
+            game.bumperChain = game.bumperChainTimer > 0 ? Math.min(12, game.bumperChain + 1) : 1;
+            game.bumperChainTimer = 1.6;
+            const pts = (game.multiball ? bump.points * 2 : bump.points) + (game.bumperChain - 1) * 250;
+            if (game.bumperChain === 8) {
+              addScore(game, 20000, 2000);
+              addPopup(game, bump.x, bump.y - bump.r - 10, 'BUMPER FRENZY +20K!', '#ffd670', 1.25);
+              emit(game, 'combo', { count: 4 });
+            }
             addScore(game, pts, 300);
             spawnBurst(game, bump.x, bump.y, bump.color, 14, 290);
             spawnRing(game, bump.x, bump.y, bump.color, 64, 3.8);
             shake(game, 4.4);
-            emit(game, 'bumper', { id: bump.id });
+            emit(game, 'bumper', { id: bump.id, chain: game.bumperChain });
             if (cfg.mode === 'race') addTurboSpeed(game, 12, 16, bump.x, bump.y);
             advanceMission(game, 'bumper', bump.x, bump.y);
           }
@@ -2686,6 +2886,7 @@ export function stepGame(game, dtRaw, inputRaw = defaultInput()) {
           ball.rampProgress = 0;
           ball.trail = [];
           game.rampFlash = 1;
+          const inTime = game.comboTimer > 0;
           triggerCombo(game, 8000, ramp.label, ramp.gate.x, ramp.gate.y - 20);
           cashHurryUp(game, ramp.gate.x, ramp.gate.y);
           if (ramp.fireRingId >= 0) {
@@ -2697,11 +2898,12 @@ export function stepGame(game, dtRaw, inputRaw = defaultInput()) {
             const isCross = game.lastRampId >= 0 && game.lastRampId !== ramp.id;
             game.lastRampId = ramp.id;
             if (game.supernova) {
-              addScore(game, 100000, 12000);
-              showBanner(game, 'SUPER CROSS!', '+100,000', 2.0);
-              addPopup(game, ramp.gate.x, ramp.gate.y - 24, 'CROSS +100K!', '#ffd670');
+              addScore(game, 50000, 8000);
+              showBanner(game, 'SUPER CROSS!', '+50,000', 2.0);
+              addPopup(game, ramp.gate.x, ramp.gate.y - 24, 'CROSS +50K!', '#ffd670');
             } else {
-              overtakeRival(game, isCross ? 2 : 1, ramp.gate.x, ramp.gate.y);
+              // The other ramp in time passes two cars at once.
+              overtakeRival(game, isCross && inTime ? 2 : 1, ramp.gate.x, ramp.gate.y);
             }
           } else if (game.comboCount < 2) {
             showBanner(game, ramp.label, '+8,000', 1.6);
@@ -2724,9 +2926,9 @@ export function stepGame(game, dtRaw, inputRaw = defaultInput()) {
           if (!game.tilted) {
             if (game.skillShotTimer > 0 && lane.id === game.skillShotLane) {
               game.skillShotTimer = 0;
-              addScore(game, 25000, 5000);
-              showBanner(game, 'SKILL SHOT!', '+25,000', 2.1);
-              addPopup(game, lane.x, lane.y, 'SKILL +25K!', '#ffd670');
+              addScore(game, 40000, 5000);
+              showBanner(game, 'SKILL SHOT!', '+40,000', 2.1);
+              addPopup(game, lane.x, lane.y, 'SKILL +40K!', '#ffd670');
               triggerFlasher(game, '#ffd670', 0.28);
               spawnBurst(game, lane.x, lane.y, '#ffd670', 16, 260);
               emit(game, 'skillShot');
@@ -2807,8 +3009,7 @@ export function stepGame(game, dtRaw, inputRaw = defaultInput()) {
           game.captiveCooldown = 0.35;
           game.captiveFlash = 1;
           addScore(game, 20000, 4500);
-          addTurboSpeed(game, 60, 0, cb.x, cb.minY);
-          overtakeRival(game, 1, cb.x, cb.minY);
+          addTurboSpeed(game, 60, 80, cb.x, cb.minY);
           spawnBurst(game, cb.x, cb.targetY, '#ff7b29', 16, 280);
           triggerFlasher(game, '#ff7b29', 0.28);
           shake(game, 6);
@@ -3201,7 +3402,8 @@ function createAudio() {
         break;
       case 'bumper': {
         const bells = [659.25, 830.61, 987.77]; // E5, G#5, B5
-        const f = bells[(ev.id || 0) % bells.length];
+        const scale = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26];
+        const f = ev.chain > 1 ? 523.25 * Math.pow(2, scale[Math.min(scale.length, ev.chain) - 1] / 12) : bells[(ev.id || 0) % bells.length];
         voice(142, 0.095, { type: 'sine', vol: 0.32, slideTo: 42, cutoff: 520, wet: 0.08 });
         burst(0.024, { vol: 0.16, freq: 1900, q: 1.8, wet: 0.14 });
         voice(f, 0.24, { type: 'triangle', vol: 0.09, cutoff: 3200, wet: 0.45 });
@@ -3224,6 +3426,10 @@ function createAudio() {
       case 'bankComplete':
         duck(0.7);
         chord([523.25, 659.25, 783.99, 1046.5], { step: 0.055, dur: 0.42, vol: 0.08, cutoff: 3000, wet: 0.6 });
+        break;
+      case 'rival':
+        duck(0.8);
+        chord([659.25, 830.61, 987.77, 1318.5], { step: 0.05, dur: 0.5, vol: 0.09, cutoff: 3600, wet: 0.65 });
         break;
       case 'missionStart':
         duck(1.0);
@@ -3511,7 +3717,7 @@ function dmdText(text, cx, topY, scale = 1, bright = 3, align = 'center') {
   }
 }
 
-function drawDmd(ctx, game, highScore) {
+function drawDmd(ctx, game, highScore, rival = null) {
   dmdClear();
   const scoreStr = String(game.score).padStart(8, '0');
   const multStr = `${MULT_LEVELS[game.multiplierIdx]}X`;
@@ -3522,7 +3728,7 @@ function drawDmd(ctx, game, highScore) {
     const sub = game.paused ? scoreStr : game.bannerSub || `HI ${String(highScore).padStart(8, '0')}`;
     const pulse = !game.started || Math.sin(game.time * 14) > -0.3;
     dmdText(title.slice(0, 14), 64, 5, title.length <= 10 ? 2 : 1, pulse ? 3 : 2);
-    dmdText(sub.slice(0, 20), 64, 22, 1, 2);
+    dmdText(sub.slice(0, 20), 64, 22, 1, 3);
   } else if (game.activeMission && Math.floor(game.time * 0.9) % 2 === 1) {
     const m = game.activeMission;
     dmdText(m.name.slice(0, 20), 64, 3, 1, 3);
@@ -3562,12 +3768,24 @@ function drawDmd(ctx, game, highScore) {
       dmdText(`B${game.ballNumber}/${game.totalBalls}`, 3, 2, 1, 2, 'left');
       dmdText(`M:${multStr}`, 40, 2, 1, 2, 'left');
       dmdText(
-        game.supernova ? 'NOVA!' : game.multiball ? 'MULTI' : `L:${game.locksCount}/2`,
+        game.supernova ? 'NOVA!' : game.multiball ? 'MULTI' : `L:${game.locksCount}/3`,
         125, 2, 1, game.multiball || game.supernova ? 3 : 2, 'right',
       );
     }
-    dmdText(scoreStr, 64, 11, 2, 3);
-    dmdText(`HI ${String(highScore).padStart(8, '0')}`, 64, 25, 1, 1);
+    dmdText(scoreStr, 64, 10, 2, 3);
+    if (rival?.next) dmdText(`${rival.next.name} -${(rival.next.score - game.score).toLocaleString('en-US')}`, 64, 25, 1, 2);
+    else dmdText(rival ? 'YOU LEAD!' : `HI ${String(highScore).padStart(8, '0')}`, 64, 25, 1, 2);
+  }
+  // Big moments: the panel flashes once, rays burst from the middle.
+  if (game.dmdFx > 0) {
+    const age = 1 - game.dmdFx;
+    // One short flash only: quick flicker can harm sensitive players.
+    if (age < 0.12) for (let i = 0; i < dmdBuffer.length; i++) dmdBuffer[i] = 3 - dmdBuffer[i];
+    for (let k = 0; k < 22; k++) {
+      const a = k * 2.399;
+      const d = 14 + age * (60 + (k % 5) * 12);
+      for (let tail = 0; tail < 5; tail++) dmdPixel(Math.round(64 + Math.cos(a) * (d - tail)), Math.round(16 + Math.sin(a) * (d - tail) * 0.55), tail < 2 ? 3 : 2);
+    }
   }
 
   ctx.fillStyle = '#0d0601';
@@ -4111,6 +4329,56 @@ function drawBall(ctx, ball, game) {
   ctx.fill();
 }
 
+// Shows on the table where the next shot has to go: light running from the
+// flippers to the target and a ring around it.
+function drawGoalShots(ctx, game, G, cfg, t) {
+  const goal = currentGoal(game);
+  const spots = [];
+  const middle = (list) => [list.reduce((sum, o) => sum + (o.x ?? (o.x1 + o.x2) / 2), 0) / list.length, list.reduce((sum, o) => sum + (o.y ?? (o.y1 + o.y2) / 2), 0) / list.length];
+  for (const name of goal.shots) {
+    const id = Number(name.at(-1));
+    if (name.startsWith('ramp')) spots.push([G.ramps[id].gate.x, G.ramps[id].gate.y, 27]);
+    else if (name.startsWith('orbit')) spots.push([G.spinners[id].cx, G.spinners[id].cy + 26, 20]);
+    else if (name.startsWith('ring')) spots.push([G.fireRings[id].x, G.fireRings[id].y, G.fireRings[id].r + 8]);
+    else if (name === 'saucer') spots.push([G.saucer.x, G.saucer.y, G.saucer.r + 9]);
+    else if (name === 'gate') spots.push([225, G.castleGate.y + 14, 34]);
+    else if (name === 'bumpers') spots.push([...middle(G.bumpers), 70]);
+    else if (name === 'bank') for (const bank of ['driv', 'ace']) spots.push([...middle(G.dropTargets.filter((d) => d.bank === bank)), 44]);
+  }
+  if (!spots.length) return;
+  const color = goal.hurry ? '#ffd670' : game.supernova || game.multiball ? '#ffd670' : game.activeMission?.color || cfg.accent;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = color;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const [x, y, r] of spots) {
+    const beat = 0.5 + 0.5 * Math.sin(t * (goal.hurry ? 14 : 7));
+    ctx.globalAlpha = 0.45 + beat * 0.45;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(x, y, r + beat * 5, 0, Math.PI * 2);
+    ctx.stroke();
+    const fromX = 225 + (225 - x) * 0.32;
+    const fromY = 985;
+    const length = Math.hypot(x - fromX, y - fromY);
+    const dx = (x - fromX) / length;
+    const dy = (y - fromY) / length;
+    for (let d = (t * 260) % 62; d < length - r - 10; d += 62) {
+      const cx = fromX + dx * d;
+      const cy = fromY + dy * d;
+      ctx.globalAlpha = Math.min(0.55, (d / length) * 0.7) / Math.sqrt(spots.length);
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(cx - dx * 9 - dy * 9, cy - dy * 9 + dx * 9);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(cx - dx * 9 + dy * 9, cy - dy * 9 - dx * 9);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
 function drawPlayfield(ctx, backdrop, game, fullView = false) {
   const cfg = getTable(game.tableId);
   const G = cfg.geometry;
@@ -4238,19 +4506,21 @@ function drawPlayfield(ctx, backdrop, game, fullView = false) {
     ctx.restore();
   }
 
+  if (!attract) drawGoalShots(ctx, game, G, cfg, t);
+
   // Dynamic mission-guiding shot arrows (only arrows defined for this table!)
-  const arrowSaucer = attract
-    ? pulse > 0.5
-    : cfg.mode !== 'mission' || (!m && !game.supernova) || m?.id === 3 || m?.id === 4 || game.lockLit || game.multiball || game.supernova;
-  const arrowRamp = attract ? Math.sin(t * 6 + 1) > 0 : cfg.mode === 'race' || m?.id === 1 || m?.id === 3 || game.supernova;
-  const arrowOrbit = attract ? Math.sin(t * 6 + 2) > 0 : cfg.mode === 'race' || m?.id === 1 || m?.id === 3;
-  const arrowBump = attract ? pulse > 0.3 : m?.id === 0;
-  const arrowBank = attract ? Math.sin(t * 6 + 3) > 0 : m?.id === 2;
-  const arrowBash = attract ? pulse > 0.35 : cfg.mode === 'crypt' && !game.supernova;
+  const goal = new Set(currentGoal(game).shots);
+  const arrowSaucer = attract ? pulse > 0.5 : goal.has('saucer');
+  const arrowRamp = attract ? Math.sin(t * 6 + 1) > 0 : goal.has('ramp0') || goal.has('ring0');
+  const arrowRamp2 = attract ? Math.sin(t * 6 + 1) > 0 : goal.has('ramp1') || goal.has('ring2');
+  const arrowOrbit = attract ? Math.sin(t * 6 + 2) > 0 : goal.has('orbit0');
+  const arrowBump = attract ? pulse > 0.3 : goal.has('bumpers');
+  const arrowBank = attract ? Math.sin(t * 6 + 3) > 0 : goal.has('bank');
+  const arrowBash = attract ? pulse > 0.35 : goal.has('ring1');
 
   if (G.arrows.saucer) drawShotArrow(ctx, G.arrows.saucer[0], G.arrows.saucer[1], G.arrows.saucer[2], arrowSaucer, game.supernova ? '#ffd670' : game.lockLit ? cfg.accent2 : cfg.accent, pulse);
   if (G.arrows.ramp) drawShotArrow(ctx, G.arrows.ramp[0], G.arrows.ramp[1], G.arrows.ramp[2], arrowRamp, cfg.accent, pulse);
-  if (G.arrows.ramp2) drawShotArrow(ctx, G.arrows.ramp2[0], G.arrows.ramp2[1], G.arrows.ramp2[2], arrowRamp, cfg.accent2, pulse);
+  if (G.arrows.ramp2) drawShotArrow(ctx, G.arrows.ramp2[0], G.arrows.ramp2[1], G.arrows.ramp2[2], arrowRamp2, cfg.accent2, pulse);
   if (G.arrows.orbit) drawShotArrow(ctx, G.arrows.orbit[0], G.arrows.orbit[1], G.arrows.orbit[2], arrowOrbit, cfg.accent, pulse);
   if (G.arrows.orbit2) drawShotArrow(ctx, G.arrows.orbit2[0], G.arrows.orbit2[1], G.arrows.orbit2[2], arrowOrbit, cfg.accent2, pulse);
   if (G.arrows.bump) drawShotArrow(ctx, G.arrows.bump[0], G.arrows.bump[1], G.arrows.bump[2], arrowBump, cfg.accent, pulse);
@@ -4786,8 +5056,8 @@ function drawPlayfield(ctx, backdrop, game, fullView = false) {
   for (const lane of G.rollovers) {
     const lit = attract
       ? Math.floor(t * 4) % G.rollovers.length === lane.id
-      : game.lanes[lane.id] || (game.skillShotTimer > 0 && lane.id === game.skillShotLane && pulse > 0.4);
-    const col = game.skillShotTimer > 0 && lane.id === game.skillShotLane ? '#ffd670' : cfg.accent;
+      : game.lanes[lane.id] || ((game.skillShotTimer > 0 || !game.balls.some((b) => b.inPlay)) && lane.id === game.skillShotLane && pulse > 0.3);
+    const col = (game.skillShotTimer > 0 || !game.balls.some((b) => b.inPlay)) && lane.id === game.skillShotLane ? '#ffd670' : cfg.accent;
     drawInsert(ctx, lane.x, lane.y, lane.r - 1, lane.label, lit, col, pulse);
   }
 
@@ -5154,6 +5424,22 @@ function cleanScores(raw, fallback) {
   return valid.length ? valid : [...fallback];
 }
 
+// Medals of a table: gold, silver and bronze follow the built-in rivals.
+export function medalsFor(tableId, entry) {
+  const rivals = getTable(tableId).defaultScores;
+  const best = entry?.best || 0;
+  return [best >= rivals[3].score, best >= rivals[2].score, best >= rivals[0].score, (entry?.wizard || 0) > 0];
+}
+export function cleanProgress(raw) {
+  const count = (value) => (Number.isFinite(value) && value > 0 ? Math.floor(value) : 0);
+  return Object.fromEntries(TABLES.map((t) => [t.id, { best: count(raw?.[t.id]?.best), wizard: count(raw?.[t.id]?.wizard), games: count(raw?.[t.id]?.games) }]));
+}
+// The next name on the list above the running score, and the place reached so far.
+export function rivalFor(scores, score) {
+  const above = scores.filter((entry) => entry.score > score);
+  return { next: above.at(-1) || null, place: above.length + 1 };
+}
+
 export function cleanAllScores(raw) {
   const out = {};
   if (Array.isArray(raw)) {
@@ -5191,14 +5477,20 @@ export async function start(screen, parts, host) {
   };
 
   let allScores = cleanAllScores(null);
+  let progress = cleanProgress(null);
+  let place = 6;
+  let shownGoal = null;
   let controls = normalizeControls(DEFAULT_CONTROLS);
   let settings = normalizeSettings(DEFAULT_SETTINGS);
   const canPersist = Boolean(host?.files);
   if (canPersist) {
     try {
-      const bytes = await host.files.read('highscores.json');
+      const bytes = await host.files.read('highscores-2.json');
       allScores = cleanAllScores(JSON.parse(new TextDecoder().decode(bytes)));
     } catch { allScores = cleanAllScores(null); }
+    try {
+      progress = cleanProgress(JSON.parse(new TextDecoder().decode(await host.files.read('progress.json'))));
+    } catch { /* first game */ }
     try {
       const cBytes = await host.files.read('controls.json');
       controls = normalizeControls(JSON.parse(new TextDecoder().decode(cBytes)));
@@ -5273,6 +5565,9 @@ export async function start(screen, parts, host) {
   const input = defaultInput();
   let rafId = null;
   let lastTs = 0;
+  let slow = 0;
+  let touched = false;
+  const buzz = (ms) => { if (touched) navigator.vibrate?.(ms); };
   let helpOpen = false;
   let controlsOpen = false;
   let audioOpen = false;
@@ -5326,10 +5621,12 @@ export async function start(screen, parts, host) {
   );
   const missionBar = el('div', { className: 'pb-missions' }, ...missionBadges);
 
+  const goalLine = el('div', { className: 'pb-goal' });
+  goalLine.setAttribute('role', 'status');
   const overlay = el('div', { className: 'pb-overlay' });
   const cabinet = el(
     'div', { className: 'pb-cabinet' },
-    el('div', { className: 'pb-dmd-wrap' }, dmd, missionBar),
+    el('div', { className: 'pb-dmd-wrap' }, dmd, goalLine, missionBar),
     el('div', { className: 'pb-canvas-wrap' }, canvas),
   );
 
@@ -5366,13 +5663,47 @@ export async function start(screen, parts, host) {
   async function saveScores() {
     if (!canPersist) return false;
     try {
-      await host.files.write('highscores.json', new TextEncoder().encode(JSON.stringify(allScores, null, 2)), { replace: true });
+      await host.files.write('highscores-2.json', new TextEncoder().encode(JSON.stringify(allScores, null, 2)), { replace: true });
       setStatus('Highscore lokal gespeichert.', 'ok');
       return true;
     } catch {
       setStatus('Speichern fehlgeschlagen.', 'bad');
       return false;
     }
+  }
+
+  async function saveProgress() {
+    const entry = progress[game.tableId];
+    entry.best = Math.max(entry.best, game.score);
+    entry.wizard += game.wizardRuns;
+    entry.games += 1;
+    if (!canPersist) return;
+    try {
+      await host.files.write('progress.json', new TextEncoder().encode(JSON.stringify(progress, null, 2)), { replace: true });
+    } catch { setStatus('Speichern fehlgeschlagen.', 'bad'); }
+  }
+
+  // The goal in words. Names and numbers are filled in after translating.
+  function updateGoal() {
+    const goal = currentGoal(game);
+    if (shownGoal !== goal.text) {
+      shownGoal = goal.text;
+      goalLine.textContent = goal.text || 'Tisch wählen und losspielen';
+    }
+    goalLine.classList.toggle('hurry', Boolean(goal.hurry));
+  }
+
+  // Passing a name on the list is announced while playing.
+  function updateRival() {
+    const now = rivalFor(currentScores(), game.score);
+    if (game.started && !game.gameOver && now.place < place) {
+      const beaten = currentScores()[now.place - 1];
+      showBanner(game, now.place === 1 ? 'NEW LEADER!' : `PLACE ${now.place}!`, beaten ? `${beaten.name} BEATEN` : '', 2.2);
+      game.dmdFx = 1;
+      audio.playEvent({ type: 'rival' });
+    }
+    if (game.started) place = Math.min(place, now.place);
+    return now;
   }
 
   async function saveControls(msg = 'Tastenbelegung gespeichert.') {
@@ -5397,9 +5728,18 @@ export async function start(screen, parts, host) {
     } catch { return false; }
   }
 
+  // Draws in the real pixels of the screen, so the table stays sharp in large windows.
   function applyCamera() {
-    canvas.height = settings.camera === 'full' ? H : VIEW_H;
+    const viewH = settings.camera === 'full' ? H : VIEW_H;
+    const shown = canvas.getBoundingClientRect().height * (window.devicePixelRatio || 1);
+    const scale = Math.max(1, Math.min(2, Math.ceil((shown / viewH) * 8) / 8));
+    if (canvas.width !== Math.round(W * scale) || canvas.height !== Math.round(viewH * scale)) {
+      canvas.width = Math.round(W * scale);
+      canvas.height = Math.round(viewH * scale);
+    }
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
   }
+  window.addEventListener('resize', applyCamera);
 
   function selectTable(tableId) {
     if (!TABLES.some((t) => t.id === tableId)) return;
@@ -5443,6 +5783,15 @@ export async function start(screen, parts, host) {
     return grid;
   }
 
+  function medalRow(tableId) {
+    const row = el('span', { className: 'pb-medals', title: 'Medaillen: Bronze, Silber, Gold und Meistermodus' });
+    medalsFor(tableId, progress[tableId]).forEach((won, i) => {
+      const sign = i === 3 ? '♛' : '★';
+      row.append(won ? el('b', { translate: 'no', textContent: sign }) : el('span', { translate: 'no', textContent: sign }));
+    });
+    return row;
+  }
+
   function makeTableGrid() {
     const grid = el('div', { className: 'pb-tables' });
     for (const t of TABLES) {
@@ -5466,6 +5815,7 @@ export async function start(screen, parts, host) {
         el('span', { className: 'pb-tname', translate: 'no', textContent: t.name }),
         el('span', { className: 'pb-ttag', translate: 'no', textContent: t.tagline }),
         el('span', { className: 'pb-thigh', translate: 'no', textContent: hi.toLocaleString('en-US') }),
+        medalRow(t.id),
       );
       card.onclick = () => selectTable(t.id);
       card.ondblclick = () => { selectTable(t.id); startNewGame(); };
@@ -5804,6 +6154,7 @@ export async function start(screen, parts, host) {
           'div', { className: 'pb-card wide' },
           el('h2', { textContent: 'Steuerung' }),
           keys,
+          el('p', { textContent: 'So zielst du: Triffst du die Kugel nahe am Drehpunkt, fliegt sie zur eigenen Seite. An der Flipperspitze fliegt sie auf die andere Seite. Leuchtende Pfeile zeigen das nächste Ziel.' }),
           el('p', { translate: 'no', textContent: cfg.helpText }),
           el('div', { className: 'pb-row-btns' }, customBtn, closeBtn),
         ),
@@ -5814,7 +6165,7 @@ export async function start(screen, parts, host) {
 
     if (tablesOpen || !game.started || game.gameOver) {
       const cfg = getTable(selectedTableId);
-      const playBtn = el('button', { type: 'button', className: 'pb-btn pri', textContent: 'Spielen' });
+      const playBtn = el('button', { type: 'button', className: 'pb-btn pri', textContent: game.gameOver ? 'Nochmal spielen' : 'Spielen' });
       playBtn.onclick = startNewGame;
       const closeBtn = tablesOpen && game.started && !game.gameOver
         ? el('button', { type: 'button', className: 'pb-btn', textContent: 'Weiter' })
@@ -5824,7 +6175,12 @@ export async function start(screen, parts, host) {
         el(
           'div', { className: 'pb-card lobby' },
           el('h2', { translate: 'no', textContent: game.gameOver ? 'GAME OVER' : cfg.name }),
-          ...(game.gameOver ? [el('p', { className: 'pb-big', textContent: game.score.toLocaleString('en-US') })] : []),
+          ...(game.gameOver ? [
+            el('p', { className: 'pb-big', textContent: game.score.toLocaleString('en-US') }),
+            ...(rivalFor(currentScores(), game.score).next
+              ? [el('p', { className: 'pb-near', textContent: `Nur noch ${(rivalFor(currentScores(), game.score).next.score - game.score).toLocaleString('en-US')} Punkte bis ${rivalFor(currentScores(), game.score).next.name}` })]
+              : []),
+          ] : []),
           makeTableGrid(),
           el('div', {}, el('p', { textContent: 'Bestenliste' }), scoreTableEl()),
           el('div', { className: 'pb-row-btns' }, playBtn, ...(closeBtn ? [closeBtn] : [])),
@@ -5866,6 +6222,7 @@ export async function start(screen, parts, host) {
     hsPromptOpen = false;
     brandEl.textContent = getTable(selectedTableId).name;
     game = createGame({ started: true, tableId: selectedTableId });
+    place = 6;
     pauseBtn.textContent = 'Pause';
     updateMissionBar();
     renderOverlay();
@@ -5917,6 +6274,7 @@ export async function start(screen, parts, host) {
 
   function bindHold(btn, key) {
     const down = (e) => {
+      touched = e.pointerType === 'touch';
       e.preventDefault();
       audio.unlock();
       if (!game.started || game.gameOver) return;
@@ -5953,9 +6311,22 @@ export async function start(screen, parts, host) {
       canvasPlunging = true;
       input.plunger = true;
       padPlunge.classList.add('held');
+    } else if (e.pointerType === 'touch') {
+      e.preventDefault();
+      audio.unlock();
+      touched = true;
+      const side = tx < W / 2 ? 'left' : 'right';
+      fingers.set(e.pointerId, side);
+      input[side] = true;
     }
   });
-  const endCanvasPlunge = () => {
+  const fingers = new Map();
+  const endCanvasPlunge = (e) => {
+    const side = fingers.get(e.pointerId);
+    if (side) {
+      fingers.delete(e.pointerId);
+      input[side] = [...fingers.values()].includes(side);
+    }
     if (!canvasPlunging) return;
     canvasPlunging = false;
     input.plunger = false;
@@ -5969,6 +6340,7 @@ export async function start(screen, parts, host) {
     input.right = false;
     input.plunger = false;
     canvasPlunging = false;
+    fingers.clear();
     padLeft.classList.remove('held');
     padRight.classList.remove('held');
     padPlunge.classList.remove('held');
@@ -6059,26 +6431,39 @@ export async function start(screen, parts, host) {
       plunger: input.plunger || Boolean(gp?.plunger),
     };
 
-    stepGame(game, dt, merged);
+    // Big moments run in slow motion for a heartbeat.
+    slow = Math.max(0, slow - dt);
+    stepGame(game, slow > 0 ? dt * 0.35 : dt, merged);
+    if (game.dmdFx > 0) game.dmdFx = Math.max(0, game.dmdFx - dt * 1.4);
     for (const ev of game.events) {
       audio.playEvent(ev);
+      if (['jackpot', 'supernova', 'multiball', 'skillShot', 'extraBall'].includes(ev.type)) game.dmdFx = 1;
+      if (ev.type === 'supernova') slow = 0.7;
+      else if (ev.type === 'jackpot') slow = 0.28;
+      if (ev.type === 'flipperHit') buzz(8);
+      else if (ev.type === 'bumper' || ev.type === 'sling') buzz(12);
+      else if (ev.type === 'jackpot' || ev.type === 'supernova' || ev.type === 'tilt') buzz(60);
       if (ev.type === 'gameOver') {
         const list = currentScores();
         const minTop = list.length < 5 ? 0 : list[list.length - 1].score;
         if (ev.score > minTop) hsPromptOpen = true;
+        saveProgress();
         renderOverlay();
       }
     }
 
     updateMissionBar();
+    updateGoal();
+    const rival = updateRival();
     drawPlayfield(ctx, getBackdrop(game.tableId), game, settings.camera === 'full');
-    drawDmd(dmdCtx, game, currentScores()[0]?.score || 0);
+    drawDmd(dmdCtx, game, currentScores()[0]?.score || 0, rival);
     rafId = requestAnimationFrame(loop);
   }
 
   audio.startMusic(() => game);
   updateMissionBar();
   renderOverlay();
+  applyCamera();
   rafId = requestAnimationFrame(loop);
 
   teardown = () => {
@@ -6086,6 +6471,7 @@ export async function start(screen, parts, host) {
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
     window.removeEventListener('blur', releaseAllInputs);
+    window.removeEventListener('resize', applyCamera);
     window.removeEventListener('pointerup', endCanvasPlunge);
     window.removeEventListener('pointercancel', endCanvasPlunge);
     audio.close();

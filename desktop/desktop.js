@@ -225,6 +225,8 @@ function askPromptDialog(title, label, defaultValue = '') {
   document.getElementById('prompt-dialog-title').textContent = title;
   document.getElementById('prompt-dialog-label').textContent = label;
   input.value = t(defaultValue);
+  // Not a submit button, or Enter in the field would press it.
+  dlg.querySelector('[value="cancel"]').onclick = () => dlg.close('cancel');
   let resolve;
   const promise = new Promise(done=>{resolve=done;});
   dlg.returnValue = '';
@@ -1525,7 +1527,8 @@ const appContext = {
     // Open windows could write again right after the deletion.
     for (const winId of [...state.windows.keys()]) closeWindowForce(winId);
     forgetRecents();
-    if (workspace.saved) await workspace.forget();
+    // A problem here must not stop the deletion itself.
+    await workspace.forget(true).catch(() => {});
     for (;;) {
       const left = await eraseAllLocalBrowserStorage();
       if (!left.length) break;
@@ -1555,6 +1558,13 @@ const appContext = {
     const sys = SYSTEM_APPS.find((s) => s.id === 'sys-notes');
     const win = createWindow({ title: `Notizen — ${name}`, iconUrl: sys.iconUrl, iconKey: sys.id, width: 720, height: 500 });
     renderNotesApp(win.content, appContext, { name, text, saveCallback }, win);
+  },
+  openVersions: async (file) => {
+    const { renderVersions } = await import('./versions-window.js');
+    const win = createWindow({ title: `Versionen — ${file.name}`, iconUrl: SYSTEM_APPS[0].iconUrl, iconKey: SYSTEM_APPS[0].id, width: 760, height: 520 });
+    const api = renderVersions(win.content, file, appContext);
+    state.explorerRefreshes.add(api.refresh);
+    win.cleanup = () => { state.explorerRefreshes.delete(api.refresh); api.cleanup(); };
   },
   openBuiltinImageViewer: (name, bytes, assocAppId) => {
     const win = createWindow({ title: `Bildvorschau — ${name}`, iconUrl: SYSTEM_APPS[0].iconUrl, iconKey: SYSTEM_APPS[0].id, width: 680, height: 500 });
@@ -2107,6 +2117,7 @@ for (const menu of document.querySelectorAll('.menu-panel')) {
 byId('show-desktop').onclick = () => {
   const hide = [...state.windows.values()].some(w=>!w.el.classList.contains('is-minimized'));
   for (const win of state.windows.values()) win.el.classList.toggle('is-minimized', hide);
+  syncMaximizedState();
   renderTaskbarWindows();
 };
 byId('tile-windows').onclick = arrangeWindows;

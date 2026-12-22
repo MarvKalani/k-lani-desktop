@@ -1,6 +1,7 @@
 import {documentRef,forgetRecents} from './recent.js';
 import { locale } from './i18n.js';
 import { workspace } from './workspace.js';
+import { countVersions, folderState, switchFolder } from './versions.js';
 import {
   createFolder,
   deleteEntry,
@@ -20,6 +21,20 @@ export function formatBytes(bytes) {
   const val = bytes / 1024 ** i;
   return `${val >= 10 || i === 0 ? val.toFixed(0) : val.toFixed(1)} ${units[i]}`;
 }
+
+// Why the browser refused a file action, in plain words.
+export function problemText(error) {
+  if (error.name === 'TypeError' && /name/i.test(error.message)) return 'Dieser Name ist nicht erlaubt.';
+  return {
+    TypeMismatchError: 'Der Name ist bereits durch eine Datei oder einen Ordner belegt.',
+    NotFoundError: 'Nicht gefunden. Der Eintrag wurde verschoben oder gelöscht.',
+    NotAllowedError: 'Kein Schreibzugriff. Bitte erteile die Berechtigung erneut.',
+    QuotaExceededError: 'Nicht genug Speicherplatz.',
+    NoModificationAllowedError: 'Die Datei wird gerade an anderer Stelle verwendet.',
+  }[error.name] || error.message;
+}
+
+const versionWarning = (count) => (count ? '\nFrühere Versionen, die mit gelöscht werden: ' + count : '');
 
 export function formatDate(ts) {
   if (!ts) return '—';
@@ -220,6 +235,7 @@ export function renderExplorerApp(container, ctx) {
   sortLiveStatus.className = 'visually-hidden';
   sortLiveStatus.setAttribute('role', 'status');
   const infoText = document.createElement('span');
+  infoText.setAttribute('role', 'status');
   const doneBtn = document.createElement('button');
   doneBtn.type = 'button';
   doneBtn.className = 'win-btn win-btn-sm';
@@ -402,9 +418,11 @@ export function renderExplorerApp(container, ctx) {
     const [x,y] = e.clientX || e.clientY ? [e.clientX,e.clientY] : [box.left+40,box.bottom];
     const root = state.rootHandle, path = [...state.path], pc = root === workspace.active ? root : null;
     const single = items.length === 1 && item.kind === 'file';
-    const [programs, handlers] = await Promise.all([
+    const lone = items.length === 1 && item.kind === 'directory';
+    const [programs, handlers, versions] = await Promise.all([
       ctx.programMenu(items).catch(() => []),
       single ? ctx.handlersFor(item.name).then((h) => h.exact).catch(() => []) : [],
+      lone ? folderState(root,path,item.name).catch(() => null) : null,
     ]);
     const row = (cls) => tr.querySelector('[data-action="' + cls + '"]');
     const entries = [];
@@ -429,12 +447,27 @@ export function renderExplorerApp(container, ctx) {
         entries.push({ label: 'Mit anderer App öffnen …', run: () => row('with').click() });
         entries.push({ label: 'Herunterladen', run: () => row('download').click() });
         entries.push({ label: 'Umbenennen …', run: () => row('rename').click() });
+        entries.push({ label: 'Frühere Versionen …', run: () => ctx.openVersions({ root, path, name: item.name }) });
       }
+      if (versions?.possible && !versions.above) entries.push({
+        label: versions.on ? 'Versionen im Ordner ausschalten' : 'Versionen im Ordner einschalten',
+        run: () => switchVersions(root, path, item.name, !versions.on),
+      });
       entries.push({ label: 'Löschen …', run: () => row('delete').click() });
     }
     if (narrow() && !state.selecting && state.items.length > 1) entries.push(null, { label: 'Mehrere auswählen', run: () => setSelecting(true) });
     if (!entries.length) entries.push({ label: 'Keine Aktion für diese Auswahl', run: () => {} });
     ctx.showFileMenu(entries,x,y);
+  }
+
+  async function switchVersions(root, path, name, on) {
+    try {
+      if (!await ctx.askConfirmDialog(on ? 'Frühere Versionen behalten?' : 'Keine neuen Versionen mehr?', on
+        ? 'Beim Speichern einer Datei in „' + name + '“ und allen Unterordnern bleibt der vorherige Stand in diesem Browser erhalten. Du findest ihn über das Menü der Datei unter „Frühere Versionen“.'
+        : 'Für Dateien in „' + name + '“ werden keine neuen Versionen mehr behalten. Die vorhandenen bleiben.', { ok: on ? 'Einschalten' : 'Ausschalten' })) return;
+      await switchFolder(root, path, name, on);
+      ctx.notifyExplorerRefresh();
+    } catch (error) { showProblem(problemText(error)); }
   }
 
   const sourceOf = (item) => ({ ...fileSource(item.name), name: item.name, size: item.size });
@@ -455,7 +488,28 @@ export function renderExplorerApp(container, ctx) {
     if (!on) for (const row of tbody.rows) { row.classList.remove('is-selected'); row.setAttribute('aria-selected', 'false'); }
     showCount();
   }
+  // A failed action stays readable for a while, even if the list is refreshed.
+  let problem = '', problemTimer;
+  function showProblem(text) {
+    clearTimeout(problemTimer);
+    problem = text;
+    if (text) problemTimer = setTimeout(() => showProblem(''), 10000);
+    showCount();
+  }
+  // Runs a file action, shows why it failed and renews the list. An action that
+  // changed nothing returns false.
+  async function attempt(action) {
+    showProblem('');
+    try {
+      if (await action() === false) return;
+    } catch (error) { showProblem(problemText(error)); }
+    await reload().catch((error) => showProblem(problemText(error)));
+  }
   function showCount() {
+    if (problem) {
+      infoText.textContent = problem;
+      return;
+    }
     if (state.selecting) {
       infoText.textContent = selection().length + ' ausgewählt · Aktionen über ⋯';
       return;
@@ -540,15 +594,18 @@ export function renderExplorerApp(container, ctx) {
       dlBtn.title = 'Herunterladen';
       dlBtn.setAttribute('aria-label', `${item.name} herunterladen`);
       dlBtn.hidden = item.kind === 'directory';
-      dlBtn.addEventListener('click', async (e) => {
+      dlBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        const buf = await readFileBytes(state.rootHandle, state.path, item.name);
-        const blobUrl = URL.createObjectURL(new Blob([buf]));
-        const a = document.createElement('a');
-        a.href = blobUrl;
-        a.download = item.name;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+        attempt(async () => {
+          const buf = await readFileBytes(state.rootHandle, state.path, item.name);
+          const blobUrl = URL.createObjectURL(new Blob([buf]));
+          const a = document.createElement('a');
+          a.href = blobUrl;
+          a.download = item.name;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+          return false;
+        });
       });
 
       const renBtn = document.createElement('button');
@@ -557,13 +614,14 @@ export function renderExplorerApp(container, ctx) {
       renBtn.dataset.action = 'rename';
       renBtn.textContent = 'Umben.';
       renBtn.hidden = item.kind === 'directory';
-      renBtn.addEventListener('click', async (e) => {
+      renBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        const nextName = await ctx.askPromptDialog('Datei umbenennen', 'Neuer Dateiname:', item.name);
-        if (nextName && nextName !== item.name && await allowWrite(nextName)) {
+        attempt(async () => {
+          const nextName = (await ctx.askPromptDialog('Datei umbenennen', 'Neuer Dateiname:', item.name))?.trim();
+          if (!nextName || nextName === item.name || !await allowWrite(nextName, item.name)) return false;
           await renameFileEntry(state.rootHandle, state.path, item.name, nextName);
-          await reload();
-        }
+          ctx.notifyExplorerRefresh();
+        });
       });
 
       const delBtn = document.createElement('button');
@@ -571,13 +629,14 @@ export function renderExplorerApp(container, ctx) {
       delBtn.className = 'win-btn win-btn-sm win-btn-danger';
       delBtn.dataset.action = 'delete';
       delBtn.textContent = 'Löschen';
-      delBtn.addEventListener('click', async (e) => {
+      delBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        const ok = await ctx.askConfirmDialog('Eintrag löschen?', `„${item.name}“ wirklich aus dem lokalen Speicher entfernen?`);
-        if (ok) {
+        attempt(async () => {
+          if (!await ctx.askConfirmDialog('Eintrag löschen?', `„${item.name}“ wirklich aus dem lokalen Speicher entfernen?` +
+            versionWarning(await countVersions(state.rootHandle, state.path, item.name).catch(() => 0)))) return false;
           await deleteEntry(state.rootHandle, state.path, item.name);
-          await reload();
-        }
+          ctx.notifyExplorerRefresh();
+        });
       });
 
       const moreBtn = document.createElement('button');
@@ -648,34 +707,48 @@ export function renderExplorerApp(container, ctx) {
     renderRows();
   });
 
-  newFolderBtn.addEventListener('click', async () => {
-    const name = await ctx.askPromptDialog('Neuer Ordner', 'Ordnername:', 'Neuer Ordner');
-    if (name) {
-      await createFolder(state.rootHandle, state.path, name);
-      await reload();
-    }
-  });
+  newFolderBtn.addEventListener('click', () => attempt(async () => {
+    const name = (await ctx.askPromptDialog('Neuer Ordner', 'Ordnername:', 'Neuer Ordner'))?.trim();
+    if (!name) return false;
+    if (state.items.some((entry) => entry.name.toLowerCase() === name.toLowerCase())) throw new Error('„' + name + '“ ist bereits vorhanden.');
+    await createFolder(state.rootHandle, state.path, name);
+  }));
 
-  async function allowWrite(name) {
-    if (!name || /[\\/]/.test(name) || name.length>255) return false;
-    return !state.items.some(entry=>entry.name.toLowerCase()===name.toLowerCase()) ||
+  // "own" is the entry being renamed, it does not stand in its own way.
+  async function allowWrite(name, own) {
+    if (!name || /[\\/]/.test(name) || name.length > 255) throw new Error('Dieser Name ist nicht erlaubt.');
+    const taken = state.items.filter((entry) => entry.name !== own && entry.name.toLowerCase() === name.toLowerCase());
+    if (taken.some((entry) => entry.kind === 'directory')) throw new Error('„' + name + '“ ist bereits vorhanden.');
+    return !taken.length ||
       ctx.askConfirmDialog('Datei ersetzen?', '„' + name + '“ ist bereits vorhanden. Überschreiben?');
   }
-  newFileBtn.addEventListener('click', async () => {
+  newFileBtn.addEventListener('click', () => attempt(async () => {
     const name = await ctx.askPromptDialog('Neue Textdatei', 'Dateiname:', 'Dokument.txt');
-    if (name && await allowWrite(name)) {
-      await writeFileBytes(state.rootHandle, state.path, name, new TextEncoder().encode(''));
-      await reload();
-    }
-  });
+    if (!name || !await allowWrite(name)) return false;
+    await writeFileBytes(state.rootHandle, state.path, name, new TextEncoder().encode(''));
+  }));
 
-  uploadBtn.addEventListener('click', () => fileInput.click());
-  fileInput.addEventListener('change', async () => {
-    for (const f of fileInput.files || []) {
-      if (await allowWrite(f.name)) await writeFileBytes(state.rootHandle, state.path, f.name, await f.arrayBuffer());
+  // One unreadable file does not stop the others.
+  const addFiles = (files) => attempt(async () => {
+    const root = state.rootHandle, path = [...state.path], failed = [];
+    let reason;
+    for (const f of files) {
+      try {
+        if (!await allowWrite(f.name)) continue;
+        const bytes = await f.arrayBuffer().catch(() => { throw new Error('Nicht lesbar. Ganze Ordner lassen sich nicht hochladen.'); });
+        await writeFileBytes(root, path, f.name, bytes, { always: true });
+      } catch (error) {
+        failed.push(f.name);
+        reason ??= error;
+      }
     }
+    if (failed.length) throw new Error('Nicht gespeichert: „' + failed.join('“, „') + '“ · ' + problemText(reason));
+  });
+  uploadBtn.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => {
+    const files = [...fileInput.files || []];
     fileInput.value = '';
-    await reload();
+    addFiles(files);
   });
 
   async function connect(action) {
@@ -707,13 +780,10 @@ export function renderExplorerApp(container, ctx) {
     tableScroll.classList.add('is-dragover');
   });
   tableScroll.addEventListener('dragleave', () => tableScroll.classList.remove('is-dragover'));
-  tableScroll.addEventListener('drop', async (e) => {
+  tableScroll.addEventListener('drop', (e) => {
     e.preventDefault();
     tableScroll.classList.remove('is-dragover');
-    for (const f of e.dataTransfer?.files || []) {
-      if (await allowWrite(f.name)) await writeFileBytes(state.rootHandle, state.path, f.name, await f.arrayBuffer());
-    }
-    await reload();
+    addFiles([...e.dataTransfer?.files || []]);
   });
 
   reload();
@@ -1165,7 +1235,8 @@ export function renderNotesApp(container, ctx, initialFile = null, win = null) {
   function deleteNote(name) {
     if (!name || switching) return;
     return switching ||= (async () => {
-      if (!await ctx.askConfirmDialog('Notiz löschen?', '„' + name + '“ wirklich löschen?', { ok: 'Löschen' })) return;
+      if (!await ctx.askConfirmDialog('Notiz löschen?', '„' + name + '“ wirklich löschen?' +
+        versionWarning(await countVersions(await notesRoot(), ['Notizen'], name).catch(() => 0)), { ok: 'Löschen' })) return;
       const active = doc.name === name && !doc.save;
       if (active) {
         clearTimeout(autosaveTimer);

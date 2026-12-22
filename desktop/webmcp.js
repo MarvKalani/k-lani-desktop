@@ -379,7 +379,7 @@ export function initWebMcpController(host) {
           );
           if (!ok) return { written: false, cancelled: true };
         }
-        const savedName = await writeFileBytes(ws, dirSegments, fileName, new TextEncoder().encode(String(raw?.content ?? '')));
+        const savedName = await writeFileBytes(ws, dirSegments, fileName, new TextEncoder().encode(String(raw?.content ?? '')), { always: true });
         host.notifyExplorerRefresh();
         return { written: true, path: [...dirSegments, savedName].join('/') };
       },

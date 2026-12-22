@@ -86,7 +86,6 @@ async function inflateRaw(compressedBytes, size, name) {
 export function parseZipCentralDirectory(arrayBuffer) {
   const bytes = new Uint8Array(arrayBuffer);
   const view = new DataView(arrayBuffer);
-  const decoder = new TextDecoder('utf-8');
 
   // Locate End of Central Directory record (0x06054b50).
   const minOffset = Math.max(0, bytes.length - 65557);
@@ -107,10 +106,16 @@ export function parseZipCentralDirectory(arrayBuffer) {
     throw new Error('Zip64-Archive werden in diesem MVP nicht unterstützt.');
   }
 
+  const entries = readDirectory(bytes, view, cdOffset, totalEntries).filter((entry) => !entry.rawName.endsWith('/'));
+  checkEntries(entries);
+  return { bytes, view, entries };
+}
+
+function readDirectory(bytes, view, cursor, totalEntries) {
+  const decoder = new TextDecoder('utf-8');
   const entries = [];
-  let cursor = cdOffset;
   for (let idx = 0; idx < totalEntries; idx++) {
-    if (view.getUint32(cursor, true) !== 0x02014b50) {
+    if (cursor + 46 > bytes.length || view.getUint32(cursor, true) !== 0x02014b50) {
       throw new Error('Beschädigtes ZIP Central Directory.');
     }
     const method = view.getUint16(cursor + 10, true);
@@ -126,7 +131,6 @@ export function parseZipCentralDirectory(arrayBuffer) {
     const rawName = decoder.decode(nameBytes);
     cursor += 46 + nameLen + extraLen + commentLen;
 
-    if (rawName.endsWith('/')) continue;
     entries.push({
       rawName,
       method,
@@ -136,8 +140,7 @@ export function parseZipCentralDirectory(arrayBuffer) {
       localHeaderOffset,
     });
   }
-  checkEntries(entries);
-  return { bytes, view, entries };
+  return entries;
 }
 
 export async function extractZipEntries(arrayBuffer, onEntryProgress, onFile, directory) {
@@ -187,4 +190,92 @@ export async function extractZipEntries(arrayBuffer, onEntryProgress, onFile, di
   }
 
   return extracted;
+}
+
+// Opens a ZIP without loading it as a whole: read(entry) fetches one file and
+// checks it. Names ending in "/" are folders.
+export async function openZip(blob) {
+  const tail = new Uint8Array(await blob.slice(Math.max(0, blob.size - 65557)).arrayBuffer()), ends = new DataView(tail.buffer);
+  let at = tail.length - 22;
+  while (at >= 0 && ends.getUint32(at, true) !== 0x06054b50) at--;
+  if (at < 0) throw new Error('Das ist keine vollständige ZIP-Datei.');
+  const count = ends.getUint16(at + 10, true), size = ends.getUint32(at + 12, true), start = ends.getUint32(at + 16, true);
+  if (count === 0xffff || start === 0xffffffff) throw new Error('Diese ZIP-Datei ist zu groß.');
+  const part = new Uint8Array(await blob.slice(start, start + size).arrayBuffer());
+  const entries = readDirectory(part, new DataView(part.buffer), 0, count);
+  return {
+    entries,
+    async read(entry) {
+      const damaged = () => new Error(`„${entry.rawName}“ ist in der ZIP-Datei beschädigt.`);
+      const head = new DataView(await blob.slice(entry.localHeaderOffset, entry.localHeaderOffset + 30).arrayBuffer());
+      if (head.byteLength < 30 || head.getUint32(0, true) !== 0x04034b50) throw damaged();
+      const from = entry.localHeaderOffset + 30 + head.getUint16(26, true) + head.getUint16(28, true);
+      const data = new Uint8Array(await blob.slice(from, from + entry.compSize).arrayBuffer());
+      // Deflate cannot shrink further than to about 1/1032.
+      if (data.length !== entry.compSize || entry.uncompSize > data.length * 1040 + 1024 || ![0, 8].includes(entry.method)) throw damaged();
+      const bytes = entry.method ? await inflateRaw(data, entry.uncompSize, entry.rawName).catch(() => { throw damaged(); }) : data;
+      if (bytes.length !== entry.uncompSize || computeCrc32(bytes) !== entry.crc32) throw damaged();
+      return bytes;
+    },
+  };
+}
+
+const PACKED = /\.(?:zip|7z|gz|rar|docx|xlsx|pptx|odt|ods|odp|jpe?g|png|webp|avif|gif|mp[34]|m4a|webm|ogg|mov|mkv)$/i;
+async function deflateRaw(bytes) {
+  try {
+    return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+  } catch { return null; } // not every browser can do this, files are stored as they are then
+}
+// Builds a ZIP file by file. Finished files go into blobs, which the browser may
+// keep on disk, so only one file at a time has to fit into memory.
+export function createZip(limits = { bytes: 0xffffffff, files: 0xffff }) {
+  const parts = [], central = [];
+  let offset = 0, size = 0;
+  function put(name, method, crc, body, length, time) {
+    const file = new TextEncoder().encode(name), d = new Date(time);
+    const day = d.getFullYear() < 1980 ? 33 : ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    const clock = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+    if (central.length / 2 + 1 >= limits.files || offset + size + body.length + 2 * file.length + 200 >= limits.bytes)
+      throw new Error('Zu viel für eine ZIP-Datei: höchstens 4 GB und 65.000 Dateien.');
+    const fields = (view, at) => {
+      view.setUint16(at, 20, true);
+      view.setUint16(at + 2, 0x0800, true); // names are UTF-8
+      view.setUint16(at + 4, method, true);
+      view.setUint16(at + 6, clock, true);
+      view.setUint16(at + 8, day, true);
+      view.setUint32(at + 10, crc, true);
+      view.setUint32(at + 14, body.length, true);
+      view.setUint32(at + 18, length, true);
+      view.setUint16(at + 22, file.length, true);
+    };
+    const head = new DataView(new ArrayBuffer(30)), entry = new DataView(new ArrayBuffer(46));
+    head.setUint32(0, 0x04034b50, true);
+    fields(head, 4);
+    entry.setUint32(0, 0x02014b50, true);
+    entry.setUint16(4, 20, true);
+    fields(entry, 6);
+    if (name.endsWith('/')) entry.setUint32(38, 0x10, true);
+    entry.setUint32(42, offset, true);
+    parts.push(new Blob([head, file, body]));
+    central.push(entry, file);
+    offset += 30 + file.length + body.length;
+    size += 46 + file.length;
+  }
+  return {
+    async add(name, bytes, time = Date.now()) {
+      const small = bytes.length && !PACKED.test(name) ? await deflateRaw(bytes) : null;
+      const packed = small && small.length < bytes.length;
+      put(name, packed ? 8 : 0, computeCrc32(bytes), packed ? small : bytes, bytes.length, time);
+    },
+    folder: (name) => put(name + '/', 0, 0, new Uint8Array(), 0, Date.now()),
+    finish() {
+      const end = new DataView(new ArrayBuffer(22)), count = central.length / 2;
+      end.setUint32(0, 0x06054b50, true);
+      end.setUint16(8, count, true);
+      end.setUint16(10, count, true);
+      end.setUint32(12, size, true);
+      end.setUint32(16, offset, true);
+      return new Blob([...parts, ...central, end], { type: 'application/zip' });
+    },
+  };
 }

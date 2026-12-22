@@ -90,10 +90,14 @@ function refuseBlocked(files){
   const reason=blockedReason(files,blocked);
   if(reason!==null)throw Error('Dieses Programm ist gesperrt. Grund: '+reason);
 }
-async function ensureBlocked(files){
+// "wait" limits how long a start is held up; launch() then checks a late list.
+async function ensureBlocked(files,wait){
   refuseBlocked(files);
   if(!catalogFresh&&(typeof navigator==='undefined'||navigator.onLine!==false)){
-    await catalog().catch(()=>{});
+    const loading=catalog().catch(()=>{});
+    let timer;
+    await (wait?Promise.race([loading,new Promise(done=>{timer=setTimeout(done,wait);})]):loading);
+    clearTimeout(timer);
     refuseBlocked(files);
   }
 }
@@ -433,7 +437,8 @@ const shortText=(value,max)=>String(value??'').slice(0,max);
 const running=new Map();
 // chosen: {menu: index, files} for an explorer menu entry of the program.
 export async function launch(item,ctx,file=null,chosen=null){
-  await ensureBlocked(filesOf(item));
+  const files=filesOf(item);
+  refuseBlocked(files);
   useStyles();
   const recipe=item.recipe,program=!!recipe.start&&(item.type==='js'||item.type==='page');
   const win=ctx.createWindow({title:local(recipe,item.name)+' · Extern',iconUrl:symbolUrl(item),width:recipe.window?.width||760,height:recipe.window?.height||(program?620:525),singletonKey:'program:'+item.id});
@@ -446,10 +451,20 @@ export async function launch(item,ctx,file=null,chosen=null){
   // Only this window's own entry; a newer window may have taken its place.
   const forget=()=>{if(running.get(item.id)===win)running.delete(item.id);};
   win.cleanup=forget;
+  // Files handed over while the program is still loading are kept for it.
+  const early=[];
+  win.openFile=f=>early.push(()=>win.openFile(f));
+  win.openMenu=c=>early.push(()=>win.openMenu(c));
+  const loading=node('div','ext-info','Lade Programm …');
+  loading.setAttribute('role','status');win.content.append(loading);
   let data,parts;
-  try{({bytes:data,parts}=await readModule(item));}
-  catch(error){await win.requestClose();throw error;}
+  try{
+    await ensureBlocked(files,5000);
+    ({bytes:data,parts}=await readModule(item));
+    refuseBlocked(files);
+  }catch(error){await win.requestClose();throw error;}
   if(!win.el.isConnected)return win;
+  loading.remove();
   const label=()=>local(recipe,item.name),about=()=>label()+' · '+item.version+' · Extern · Getrennt vom Desktop, ohne Netzwerk';
   const shell=node('div','ext-runtime'),info=node('div','ext-info',about());
   const stage=node('div','ext-stage'),bar=node('div','ext-actions'),log=node('pre','ext-output','Lade Programm …');
@@ -458,7 +473,7 @@ export async function launch(item,ctx,file=null,chosen=null){
   frame.allow="microphone 'none'; camera 'none'; display-capture 'none'; geolocation 'none'; gamepad *";
   const fn=node('select','win-input'),args=field('JSON-Argumente','[]');
   fn.setAttribute('aria-label','Funktion');fn.translate=false;args.maxLength=24000;
-  let timer,started=false,mounted=false;
+  let timer,started=false,mounted=false,refused=false;
   const pending=[];
   const opened=new Map();
   const granted=Object.fromEntries(Object.entries(recipe.permissions||{}).filter(([key])=>!item.denied?.includes(key)));
@@ -648,9 +663,15 @@ export async function launch(item,ctx,file=null,chosen=null){
   document.addEventListener('desktop-language',switched);
   win.cleanup=()=>{forget();clearTimeout(timer);window.removeEventListener('message',message);document.removeEventListener('desktop-language',switched);opened.clear();batches.clear();};
   stage.hidden=!program;watch();
-  runnerAddress().then(address=>{if(win.el.isConnected){frame.src=address;stage.append(frame);}});
+  // The list arrived after the start: a blocked program is stopped at once.
+  if(!catalogFresh)catalogLoading?.then(()=>{
+    try{refuseBlocked(files);}
+    catch(error){refused=true;clearTimeout(timer);frame.remove();win.setDirty?.(false);bar.hidden=true;log.hidden=false;log.textContent=error.message;}
+  },()=>{});
+  runnerAddress().then(address=>{if(win.el.isConnected&&!refused){frame.src=address;stage.append(frame);}});
   if(file)win.openFile(file);
   if(chosen)win.openMenu(chosen);
+  for(const next of early)next();
   return win;
 }
 

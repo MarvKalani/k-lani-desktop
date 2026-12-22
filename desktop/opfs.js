@@ -1,6 +1,7 @@
 import { estimateStorage, checkSpace, packageSize, testSpace } from './storage.js';
 import { dropOfflineCopy } from './offline.js';
 import { craftStore } from './craft-host.js';
+import { afterRename, beforeWrite, forget, forgetAll, forgetPlace, keepNow, readVersion } from './versions.js';
 import { parseZipCentralDirectory, parseSha256Sums, sha256Hex } from './zip.js';
 
 const APPS_ROOT = 'craft-apps';
@@ -312,7 +313,7 @@ export async function clearAllInstalledApps() {
 // programs and of other pages on this address stay untouched.
 export const OWN_SETTINGS = [
   'klani-desktop-theme', 'desktop-language', 'desktop-wall-v1', 'desktop-clock', 'desktop-voice-engine', 'desktop-webmcp',
-  'desktop-recent-v1', 'desktop-open-with', 'desktop-program-list', 'desktop-dock', 'desktop-dock-pins', 'desktop-dock-hidden', 'desktop-icons',
+  'desktop-recent-v1', 'desktop-open-with', 'desktop-program-list', 'desktop-dock', 'desktop-dock-pins', 'desktop-dock-hidden', 'desktop-icons', 'desktop-backup',
   'craft-clock', 'craft-voice-engine', 'craft-recent-v1',
 ];
 
@@ -325,6 +326,7 @@ export async function eraseAllLocalBrowserStorage() {
   for (const [name, label] of [[APPS_ROOT, 'Craft-Apps'], [META_DIR, 'Programme'], [WORKSPACE_ROOT, 'Eigene Dateien'],
     ['desktop-wall.webp', 'Hintergrundbild'], ['desktop-extras', 'Programme'], ['craft-extras', 'Programme']])
     await attempt(label, () => removeIfThere(root, name));
+  await attempt('Frühere Versionen', forgetAll);
   await attempt('Einstellungen', () => { for (const key of OWN_SETTINGS) localStorage.removeItem(key); });
   return [...left];
 }
@@ -408,11 +410,12 @@ export async function ensureDemoWorkspace() {
 }
 // Adds examples that are missing and returns their number. Existing files stay.
 export const addMissingExamples = async () => writeExamples(await getWorkspaceRootHandle(), true);
-// Deletes every file and note of the browser workspace.
+// Deletes every file and note of the browser workspace, with earlier versions.
 export async function deleteAllOwnFiles() {
   const root = await getRoot();
   await root.removeEntry(WORKSPACE_ROOT, { recursive: true }).catch((e) => { if (e.name !== 'NotFoundError') throw e; });
   await getWorkspaceRootHandle();
+  await forgetPlace('opfs');
 }
 
 export async function listDirectory(baseRootHandle, pathSegments = []) {
@@ -447,8 +450,10 @@ export async function readFileBytes(baseRootHandle, pathSegments, filename) {
   return file.arrayBuffer();
 }
 
-export async function writeFileBytes(baseRootHandle, pathSegments, filename, bytes) {
+// "always" keeps the replaced content as a version even if it is only moments old.
+export async function writeFileBytes(baseRootHandle, pathSegments, filename, bytes, { always = false } = {}) {
   const cleanName = filename.replace(/[\\/]/g, '_').slice(0, 255) || 'unbenannt.bin';
+  await beforeWrite(baseRootHandle, pathSegments, cleanName, bytes, { always });
   const dir = await ensureDirPath(baseRootHandle, pathSegments);
   const fh = await dir.getFileHandle(cleanName, { create: true });
   const writable = await fh.createWritable();
@@ -514,6 +519,15 @@ export async function createFolder(baseRootHandle, pathSegments, folderName) {
 export async function deleteEntry(baseRootHandle, pathSegments, name) {
   const dir = await getDirPathIfExists(baseRootHandle, pathSegments);
   await dir.removeEntry(name, { recursive: true });
+  await forget(baseRootHandle, pathSegments, name);
+}
+
+// Brings an earlier version back. The present state becomes a version first; if
+// that fails, nothing is replaced.
+export async function restoreVersion(baseRootHandle, pathSegments, name, version) {
+  const bytes = await readVersion(version);
+  await keepNow(baseRootHandle, pathSegments, name).catch((error) => { if (error.name !== 'NotFoundError') throw error; });
+  await writeFileBytes(baseRootHandle, pathSegments, name, bytes);
 }
 
 export async function renameFileEntry(baseRootHandle, pathSegments, oldName, newName) {
@@ -523,11 +537,36 @@ export async function renameFileEntry(baseRootHandle, pathSegments, oldName, new
   const oldFh = await dir.getFileHandle(oldName);
   const file = await oldFh.getFile();
   const buf = await file.arrayBuffer();
-  const newFh = await dir.getFileHandle(cleanNew, { create: true });
-  const writable = await newFh.createWritable();
-  await writable.write(buf);
-  await writable.close();
+  const write = async (name) => {
+    const writable = await (await dir.getFileHandle(name, { create: true })).createWritable();
+    await writable.write(buf);
+    await writable.close();
+  };
+  // On Windows and macOS "a.txt" and "A.txt" are the same file. Removing the old
+  // name would remove the new one too, so a copy is kept until the end.
+  const plain = (name) => name.normalize().toLowerCase();
+  if (plain(cleanNew) === plain(oldName)) {
+    const copy = `umbenennen-${crypto.randomUUID().slice(0, 8)}-${cleanNew.slice(-200)}`;
+    try {
+      await write(copy);
+      await dir.removeEntry(oldName);
+    } catch (error) {
+      await dir.removeEntry(copy).catch(() => {});
+      throw error;
+    }
+    try {
+      await write(cleanNew);
+    } catch {
+      throw new Error(`Umbenennen abgebrochen. Der Inhalt liegt in „${copy}“.`);
+    }
+    await dir.removeEntry(copy);
+    await afterRename(baseRootHandle, pathSegments, oldName, cleanNew);
+    return cleanNew;
+  }
+  await beforeWrite(baseRootHandle, pathSegments, cleanNew, buf, { always: true });
+  await write(cleanNew);
   await dir.removeEntry(oldName);
+  await afterRename(baseRootHandle, pathSegments, oldName, cleanNew);
   return cleanNew;
 }
 

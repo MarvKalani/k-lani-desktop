@@ -1,8 +1,11 @@
 // App-Center: every component that can be installed, in one place. Programs,
 // Craft apps and modules come from the same list as "Alle Apps" (launcher.js).
 import {formatSize,spaceLabel} from './storage.js';
+import {forgetAll,versionSpace} from './versions.js';
+import {workspace} from './workspace.js';
 import {addMissingExamples,clearAllInstalledApps,deleteAllOwnFiles,getStorageEstimate,testCraftSpace} from './opfs.js';
 import {t} from './i18n.js';
+import {formatDate} from './apps.js';
 
 const KINDS={program:'Programm',craft:'Craft-App',module:'Baustein'};
 const GROUPS=[['craft','Craft-Apps'],['program','Erweiterungen'],['module','Bausteine für Entwicklung']];
@@ -95,19 +98,94 @@ export function renderAppCenter(container,ctx){
     }),'win-btn-sm'),
     button('Alle eigenen Dateien löschen …',guarded(async()=>{
       if(!await ctx.askConfirmDialog('Alle eigenen Dateien und Notizen im Browser löschen?',
-        'Gelöscht wird alles, was du unter „Dateien“ im Browserspeicher abgelegt hast, auch Notizen und Dateien deiner Programme. Das lässt sich nicht rückgängig machen. Ein verbundener Ordner auf deinem Gerät bleibt unberührt.',{ok:'Dateien endgültig löschen'}))return;
+        'Gelöscht wird alles, was du unter „Dateien“ im Browserspeicher abgelegt hast, auch Notizen und Dateien deiner Programme, samt früheren Versionen. Das lässt sich nicht rückgängig machen. Ein verbundener Ordner auf deinem Gerät bleibt unberührt.',{ok:'Dateien endgültig löschen'}))return;
       if(!await ctx.closeWindows(win=>win.singletonKey!=='settings'))return;
       await deleteAllOwnFiles();
       note.textContent='Alle eigenen Dateien und Notizen im Browser wurden gelöscht.';
       ctx.notifyExplorerRefresh();
+    }),'win-btn-sm win-btn-danger'),
+    button('Alle früheren Versionen löschen …',guarded(async()=>{
+      const {count,used}=await versionSpace().catch(()=>({count:null}));
+      if(count===0){note.textContent='Es gibt keine früheren Versionen.';return;}
+      if(!await ctx.askConfirmDialog('Alle früheren Versionen löschen?',
+        (count?'Belegter Platz: '+formatSize(used)+'\n':'')+'Die Dateien selbst bleiben. Ordner und Dateien, für die Versionen eingeschaltet sind, werden ausgeschaltet.',{ok:'Versionen löschen'}))return;
+      await forgetAll();
+      await workspace.forgetKnown().catch(()=>{});
+      note.textContent='Alle früheren Versionen wurden gelöscht.';
+      ctx.notifyExplorerRefresh();
+      measure().catch(()=>{});
     }),'win-btn-sm win-btn-danger'),note);
-  settings.append(el('summary','','Einstellungen'),row,files);
+  settings.append(el('summary','','Einstellungen'),row,backupRow(),files);
   settings.addEventListener('toggle', () => {
     if (settings.open && shell.scrollHeight > shell.clientHeight)
       settings.scrollIntoView({block:'nearest'});
   });
   shell.append(head,body,report,settings);
   container.replaceChildren(shell);
+
+  // The complete backup. The code for it is loaded when it is used.
+  function backupRow(){
+    const row=el('div','settings-theme-row backup-row'),state=el('p','center-note'),chooser=el('input'),last=el('span','center-note');
+    state.setAttribute('role','status');
+    chooser.type='file';chooser.accept='.zip,application/zip';chooser.hidden=true;
+    const showLast=()=>{const time=Number(localStorage.getItem('desktop-backup'));last.textContent=time?'Zuletzt erstellt: '+formatDate(time):'Noch keine Sicherung erstellt.';};
+    const busy=async run=>{
+      create.disabled=restore.disabled=true;
+      try{await run();}catch(error){state.textContent=error.name==='QuotaExceededError'?'Nicht genug Speicherplatz.':error.message;}
+      finally{create.disabled=restore.disabled=false;}
+    };
+    const steps={files:'Dateien werden gesichert',check:'Sicherung wird geprüft',restore:'Dateien werden eingespielt'};
+    let shown=0;
+    const progress=(step,done,all)=>{if(done&&performance.now()-shown<200)return;shown=performance.now();state.textContent=steps[step]+' · '+done+'/'+all;};
+    const create=button('Sicherung herunterladen',()=>busy(async()=>{
+      state.textContent='Sicherung wird erstellt …';
+      const {createBackup}=await import('./backup.js');
+      const made=await createBackup({installed:launcher.items().filter(x=>x.installed&&x.name).map(x=>x.name),onProgress:progress});
+      const link=el('a'),day=new Date(),two=n=>String(n).padStart(2,'0');
+      link.href=URL.createObjectURL(made.blob);
+      link.download='K-LANI-Sicherung-'+[day.getFullYear(),two(day.getMonth()+1),two(day.getDate())].join('-')+'.zip';
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(link.href),120000);
+      localStorage.setItem('desktop-backup',String(Date.now()));
+      showLast();
+      state.textContent='Sicherung erstellt und geprüft · Dateien: '+made.files+' · Frühere Versionen: '+made.versions+' · '+formatSize(made.blob.size)+' · Sieh nach, ob sie in deinen Downloads liegt.';
+    }),'win-btn-sm win-btn-primary');
+    const restore=button('Sicherung einspielen …',()=>{chooser.value='';chooser.click();},'win-btn-sm');
+    chooser.onchange=()=>chooser.files[0]&&busy(async()=>{
+      state.textContent='Sicherung wird gelesen …';
+      const {openBackup,restoreBackup}=await import('./backup.js');
+      const backup=await openBackup(chooser.files[0]),choices=[];
+      if(backup.files.length||backup.folders.length)choices.push(['files','Dateien und Notizen: '+backup.files.length]);
+      if(backup.versions.count||backup.versions.files.length||backup.versions.folders.length)choices.push(['versions','Frühere Versionen dazu: '+backup.versions.count]);
+      if(backup.programs.length)choices.push(['programs','Eigene Programme: '+backup.programs.length]);
+      if(Object.keys(backup.settings).length)choices.push(['settings','Einstellungen, ersetzt die jetzigen']);
+      if(!choices.length)throw new Error('Die Sicherung ist leer.');
+      state.textContent='';
+      const answer=await ctx.askConfirmDialog('Sicherung einspielen?',
+        'Sicherung vom '+formatDate(backup.created)+'. Vorhandene Dateien werden nie ersetzt: Gibt es eine Datei schon mit anderem Inhalt, kommt die gesicherte als „… (Sicherung)“ daneben.',
+        {ok:'Einspielen',choices,choicesTitle:'Was soll eingespielt werden?'});
+      if(!answer)return;
+      const parts=Object.fromEntries(choices.map(([key])=>[key,!answer.unchecked.includes(key)]));
+      let result;
+      try{result=await restoreBackup(backup,parts,progress);}
+      finally{ctx.notifyExplorerRefresh();measure().catch(()=>{});}
+      const have=new Set(launcher.items().filter(x=>x.installed).map(x=>x.name)),gone=backup.installed.filter(name=>!have.has(name));
+      const lines=['Sicherung eingespielt'];
+      if(parts.files)lines.push('Neu: '+result.added,'Schon vorhanden: '+result.same,'Als Kopie daneben: '+result.copies);
+      if(parts.files&&parts.versions)lines.push(result.versionProblem?'Versionen nicht eingespielt: '+result.versionProblem:'Frühere Versionen: '+result.versions);
+      if(result.programs)lines.push('Eigene Programme: '+result.programs);
+      state.replaceChildren(el('span','',lines.join(' · ')));
+      const names=(label,all)=>{const line=el('span','',label+' '),list=el('span','',all.slice(0,20).join(', ')+(all.length>20?' …':''));list.translate=false;state.append(el('br'),line,list);};
+      if(result.failed.length)names('Nicht eingespielt:',result.failed);
+      if(gone.length)names('Damals installiert, bitte bei Bedarf neu installieren:',gone);
+      if((result.settings||result.programs)&&await ctx.askConfirmDialog('Desktop neu laden?','Einstellungen und eigene Programme erscheinen erst nach dem Neuladen.',{ok:'Neu laden'})
+        &&await ctx.closeWindows(win=>win.singletonKey!=='settings'))location.reload();
+    });
+    showLast();
+    row.append(el('span','','Sicherung'),create,restore,last,chooser,
+      el('p','backup-about','Eine ZIP-Datei mit deinen Dateien, Notizen, früheren Versionen, eigenen Programmen und Einstellungen aus diesem Browser. Nicht dabei: verbundene Ordner, installierte Programme und was Craft-Apps selbst speichern. Die ZIP-Datei ist nicht verschlüsselt.'),state);
+    return row;
+  }
 
   async function measure(){
     free.textContent='Speicher wird geprüft …';
