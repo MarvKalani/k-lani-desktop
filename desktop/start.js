@@ -189,7 +189,111 @@ var init_i18n = __esm({
 var VERSION;
 var init_version = __esm({
   "version.js"() {
-    VERSION = "26.12.22.3";
+    VERSION = "26.12.22.4";
+  }
+});
+
+// network.js
+async function persist(run, { tries = 6, signal } = {}) {
+  for (let n = 1; ; n++) {
+    try {
+      return await run();
+    } catch (error) {
+      signal?.throwIfAborted();
+      if (!lost(error)) throw error;
+      if (n >= tries) throw interrupted(error);
+      await pause(wait(n), signal);
+    }
+  }
+}
+async function download(address, { signal, limit = Infinity, onProgress, idle = 3e4, tries = 6, size = 0 } = {}) {
+  let bytes = null, chunks = [], loaded = 0, total = 0, fruitless = 0;
+  const restart = () => {
+    bytes = null;
+    chunks = [];
+    loaded = total = 0;
+  };
+  for (; ; ) {
+    const before = loaded, stalled = new AbortController();
+    let timer2, delay = 0;
+    const alive = () => {
+      clearTimeout(timer2);
+      timer2 = setTimeout(() => stalled.abort(new TypeError("stalled")), idle);
+    };
+    try {
+      alive();
+      const answer = await fetch(address, {
+        cache: "no-store",
+        headers: loaded ? { Range: `bytes=${loaded}-` } : {},
+        signal: signal ? AbortSignal.any([signal, stalled.signal]) : stalled.signal
+      });
+      if (!answer.ok) {
+        const refused = new Error("Download fehlgeschlagen: " + ((await answer.json().catch(() => null))?.error || "HTTP " + answer.status));
+        const again = answer.status >= 500 || loaded && answer.status === 429;
+        if (!again || fruitless >= 2) throw refused;
+        if (answer.status === 429) delay = 15e3;
+        throw new TypeError("HTTP " + answer.status);
+      }
+      const range = /^bytes (\d+)-\d+\/(\d+)$/.exec(answer.headers.get("content-range") || "");
+      if (answer.status === 206) {
+        if (!range || Number(range[1]) !== loaded || Number(range[2]) !== total) {
+          restart();
+          throw new TypeError("range");
+        }
+      } else {
+        restart();
+        total = Number(answer.headers.get("content-length")) || size;
+        if (total > limit) throw new Error("Der Download ist größer als erlaubt.");
+        if (total) bytes = new Uint8Array(total);
+      }
+      const reader = answer.body.getReader();
+      for (; ; ) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        alive();
+        if (loaded + value.byteLength > (bytes ? total : limit)) {
+          await reader.cancel().catch(() => {
+          });
+          throw new Error("Der Download ist größer als erlaubt.");
+        }
+        if (bytes) bytes.set(value, loaded);
+        else chunks.push(value);
+        loaded += value.byteLength;
+        onProgress?.(loaded, total);
+      }
+      if (loaded < total) throw new TypeError("incomplete");
+      return bytes ? bytes.buffer : await new Blob(chunks).arrayBuffer();
+    } catch (error) {
+      signal?.throwIfAborted();
+      if (!lost(error)) throw error;
+      if (!total) restart();
+      fruitless = loaded > before ? 0 : fruitless + 1;
+      if (fruitless >= tries) throw interrupted(error);
+      clearTimeout(timer2);
+      await pause(delay || wait(fruitless), signal);
+    } finally {
+      clearTimeout(timer2);
+    }
+  }
+}
+var INTERRUPTED, lost, interrupted, pause, wait;
+var init_network = __esm({
+  "network.js"() {
+    INTERRUPTED = "Die Verbindung wurde mehrmals unterbrochen. Prüfe dein Netz und versuche es noch einmal.";
+    lost = (error) => error instanceof TypeError || error?.name === "NetworkError";
+    interrupted = (cause) => Object.assign(new Error(INTERRUPTED, { cause }), { interrupted: true });
+    pause = (ms, signal) => new Promise((resolve, reject) => {
+      const stop = () => {
+        clearTimeout(timer2);
+        reject(signal.reason);
+      };
+      const timer2 = setTimeout(() => {
+        signal?.removeEventListener("abort", stop);
+        resolve();
+      }, ms);
+      signal?.addEventListener("abort", stop, { once: true });
+    });
+    wait = (n) => Math.min(250 * 2 ** n, 4e3) + Math.random() * 250;
   }
 });
 
@@ -1171,110 +1275,6 @@ var init_craft_host = __esm({
   }
 });
 
-// network.js
-async function persist(run, { tries = 6, signal } = {}) {
-  for (let n = 1; ; n++) {
-    try {
-      return await run();
-    } catch (error) {
-      signal?.throwIfAborted();
-      if (!lost(error)) throw error;
-      if (n >= tries) throw interrupted(error);
-      await pause(wait(n), signal);
-    }
-  }
-}
-async function download(address, { signal, limit = Infinity, onProgress, idle = 3e4, tries = 6 } = {}) {
-  let bytes = null, chunks = [], loaded = 0, total = 0, fruitless = 0;
-  const restart = () => {
-    bytes = null;
-    chunks = [];
-    loaded = total = 0;
-  };
-  for (; ; ) {
-    const before = loaded, stalled = new AbortController();
-    let timer2, delay = 0;
-    const alive = () => {
-      clearTimeout(timer2);
-      timer2 = setTimeout(() => stalled.abort(new TypeError("stalled")), idle);
-    };
-    try {
-      alive();
-      const answer = await fetch(address, {
-        cache: "no-store",
-        headers: loaded ? { Range: `bytes=${loaded}-` } : {},
-        signal: signal ? AbortSignal.any([signal, stalled.signal]) : stalled.signal
-      });
-      if (!answer.ok) {
-        if (loaded && (answer.status === 429 || answer.status >= 500)) {
-          if (answer.status === 429) delay = 15e3;
-          throw new TypeError("HTTP " + answer.status);
-        }
-        throw new Error("Download fehlgeschlagen: " + ((await answer.json().catch(() => null))?.error || "HTTP " + answer.status));
-      }
-      const range = /^bytes (\d+)-\d+\/(\d+)$/.exec(answer.headers.get("content-range") || "");
-      if (answer.status === 206) {
-        if (!range || Number(range[1]) !== loaded || Number(range[2]) !== total) {
-          restart();
-          throw new TypeError("range");
-        }
-      } else {
-        restart();
-        total = Number(answer.headers.get("content-length")) || 0;
-        if (total > limit) throw new Error("Der Download ist größer als erlaubt.");
-        if (total) bytes = new Uint8Array(total);
-      }
-      const reader = answer.body.getReader();
-      for (; ; ) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        alive();
-        if (loaded + value.byteLength > (bytes ? total : limit)) {
-          await reader.cancel().catch(() => {
-          });
-          throw new Error("Der Download ist größer als erlaubt.");
-        }
-        if (bytes) bytes.set(value, loaded);
-        else chunks.push(value);
-        loaded += value.byteLength;
-        onProgress?.(loaded, total);
-      }
-      if (loaded < total) throw new TypeError("incomplete");
-      return bytes ? bytes.buffer : await new Blob(chunks).arrayBuffer();
-    } catch (error) {
-      signal?.throwIfAborted();
-      if (!lost(error)) throw error;
-      if (!total) restart();
-      fruitless = loaded > before ? 0 : fruitless + 1;
-      if (fruitless >= tries) throw interrupted(error);
-      clearTimeout(timer2);
-      await pause(delay || wait(fruitless), signal);
-    } finally {
-      clearTimeout(timer2);
-    }
-  }
-}
-var INTERRUPTED, lost, interrupted, pause, wait;
-var init_network = __esm({
-  "network.js"() {
-    INTERRUPTED = "Die Verbindung wurde mehrmals unterbrochen. Prüfe dein Netz und versuche es noch einmal.";
-    lost = (error) => error instanceof TypeError || error?.name === "NetworkError";
-    interrupted = (cause) => Object.assign(new Error(INTERRUPTED, { cause }), { interrupted: true });
-    pause = (ms, signal) => new Promise((resolve, reject) => {
-      const stop = () => {
-        clearTimeout(timer2);
-        reject(signal.reason);
-      };
-      const timer2 = setTimeout(() => {
-        signal?.removeEventListener("abort", stop);
-        resolve();
-      }, ms);
-      signal?.addEventListener("abort", stop, { once: true });
-    });
-    wait = (n) => Math.min(250 * 2 ** n, 4e3) + Math.random() * 250;
-  }
-});
-
 // offline.js
 async function dropOfflineCopy() {
   if (!globalThis.caches) return;
@@ -1417,7 +1417,9 @@ async function fetchLatestReleaseMeta(repo, { forceRefresh = false, signal } = {
     const resp2 = await fetch(`/api/release-latest?repo=${encodeURIComponent(repo)}${forceRefresh ? "&refresh=1" : ""}`, {
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15e3)]) : AbortSignal.timeout(15e3)
     });
-    return { resp: resp2, text: await resp2.text() };
+    const text4 = await resp2.text();
+    if (resp2.status >= 500) throw new TypeError("HTTP " + resp2.status);
+    return { resp: resp2, text: text4 };
   }, { signal, tries: 4 });
   let json = {};
   try {
@@ -1449,14 +1451,8 @@ async function installPackage(app, releaseInfo, onStage, signal) {
     expectedSha = releaseInfo.webAssetDigest.slice("sha256:".length).toLowerCase();
   }
   if (!expectedSha && releaseInfo.sha256SumsUrl) {
-    try {
-      const shaBuf = await fetchPackage(releaseInfo.sha256SumsUrl, null, signal);
-      const shaText = decoder.decode(shaBuf);
-      expectedSha = parseSha256Sums(shaText, releaseInfo.webAssetName);
-    } catch (error) {
-      signal?.throwIfAborted();
-      if (error.interrupted) throw error;
-    }
+    const sums = await fetchPackage(releaseInfo.sha256SumsUrl, null, signal);
+    expectedSha = parseSha256Sums(decoder.decode(sums), releaseInfo.webAssetName);
   }
   if (!/^[a-f0-9]{64}$/.test(expectedSha || "")) {
     throw new Error("Keine gültige SHA-256-Prüfsumme verfügbar. Installation gestoppt.");
@@ -6868,6 +6864,7 @@ var init_nordlicht = __esm({
 // desktop.js
 init_i18n();
 init_version();
+init_network();
 
 // access.js
 init_browser();
@@ -9182,6 +9179,8 @@ async function registerWorker() {
   const later = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const registration = await register().catch(() => later(1e3).then(register)).catch(() => later(4e3).then(register));
   await navigator.serviceWorker.ready;
+  if (navigator.serviceWorker.controller) persist(() => registration.update()).catch(() => {
+  });
   offerUpdates(registration, () => !state.windows.size || askConfirmDialog(
     "Desktop neu laden?",
     "Alle offenen Fenster werden geschlossen. Speichere vorher deine Änderungen."

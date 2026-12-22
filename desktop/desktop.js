@@ -1,5 +1,6 @@
 import { getLanguage, locale, setLanguage, startLanguage, t } from './i18n.js';
 import { VERSION } from './version.js';
+import { persist } from './network.js';
 import { setupAccess } from './access.js';
 import { setupAssistant } from './assistant.js';
 import {formatSize, spaceLabel, packageSize, checkSpace} from './storage.js';
@@ -164,6 +165,8 @@ async function registerWorker() {
   // Its two files may get lost on the way as well.
   const registration = await register().catch(() => later(1000).then(register)).catch(() => later(4000).then(register));
   await navigator.serviceWorker.ready;
+  // Looking for a new version fails silently when the connection is cut, so ask again.
+  if (navigator.serviceWorker.controller) persist(() => registration.update()).catch(() => {});
   offerUpdates(registration, () => !state.windows.size || askConfirmDialog('Desktop neu laden?',
     'Alle offenen Fenster werden geschlossen. Speichere vorher deine Änderungen.'));
   if (!navigator.serviceWorker.controller) {

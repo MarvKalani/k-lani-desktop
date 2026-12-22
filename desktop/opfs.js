@@ -99,7 +99,9 @@ export async function fetchLatestReleaseMeta(repo, { forceRefresh = false, signa
     const resp = await fetch(`/api/release-latest?repo=${encodeURIComponent(repo)}${forceRefresh ? '&refresh=1' : ''}`, {
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000),
     });
-    return { resp, text: await resp.text() };
+    const text = await resp.text();
+    if (resp.status >= 500) throw new TypeError('HTTP ' + resp.status);
+    return { resp, text };
   }, { signal, tries: 4 });
   let json = {};
   try { json = JSON.parse(text); } catch { /* reported below */ }
@@ -139,15 +141,9 @@ async function installPackage(app, releaseInfo, onStage, signal) {
     expectedSha = releaseInfo.webAssetDigest.slice('sha256:'.length).toLowerCase();
   }
   if (!expectedSha && releaseInfo.sha256SumsUrl) {
-    try {
-      const shaBuf = await fetchPackage(releaseInfo.sha256SumsUrl, null, signal);
-      const shaText = decoder.decode(shaBuf);
-      expectedSha = parseSha256Sums(shaText, releaseInfo.webAssetName);
-    } catch (error) {
-      signal?.throwIfAborted();
-      if (error.interrupted) throw error;
-      // A missing checksum must stop installation below.
-    }
+    // A list that cannot be loaded is reported as that, not as a missing checksum.
+    const sums = await fetchPackage(releaseInfo.sha256SumsUrl, null, signal);
+    expectedSha = parseSha256Sums(decoder.decode(sums), releaseInfo.webAssetName);
   }
 
   if (!/^[a-f0-9]{64}$/.test(expectedSha || '')) {

@@ -23,8 +23,8 @@ export async function persist(run, { tries = 6, signal } = {}) {
   }
 }
 
-// Returns the bytes. Gives up after several attempts in a row without any progress.
-export async function download(address, { signal, limit = Infinity, onProgress, idle = 30_000, tries = 6 } = {}) {
+// Returns the bytes. "size" is for files whose length is known beforehand. Gives up after several attempts in a row without any progress.
+export async function download(address, { signal, limit = Infinity, onProgress, idle = 30_000, tries = 6, size = 0 } = {}) {
   let bytes = null, chunks = [], loaded = 0, total = 0, fruitless = 0;
   const restart = () => { bytes = null; chunks = []; loaded = total = 0; };
   for (;;) {
@@ -38,12 +38,12 @@ export async function download(address, { signal, limit = Infinity, onProgress, 
         signal: signal ? AbortSignal.any([signal, stalled.signal]) : stalled.signal,
       });
       if (!answer.ok) {
-        // In the middle of a download a full or busy server is worth another try.
-        if (loaded && (answer.status === 429 || answer.status >= 500)) {
-          if (answer.status === 429) delay = 15_000;
-          throw new TypeError('HTTP ' + answer.status);
-        }
-        throw new Error('Download fehlgeschlagen: ' + ((await answer.json().catch(() => null))?.error || 'HTTP ' + answer.status));
+        const refused = new Error('Download fehlgeschlagen: ' + ((await answer.json().catch(() => null))?.error || 'HTTP ' + answer.status));
+        // A failing server is worth another try, in the middle of a download also a busy one.
+        const again = answer.status >= 500 || (loaded && answer.status === 429);
+        if (!again || fruitless >= 2) throw refused;
+        if (answer.status === 429) delay = 15_000;
+        throw new TypeError('HTTP ' + answer.status);
       }
       const range = /^bytes (\d+)-\d+\/(\d+)$/.exec(answer.headers.get('content-range') || '');
       if (answer.status === 206) {
@@ -51,7 +51,7 @@ export async function download(address, { signal, limit = Infinity, onProgress, 
       } else {
         // The whole file again, also when the server does not know how to go on.
         restart();
-        total = Number(answer.headers.get('content-length')) || 0;
+        total = Number(answer.headers.get('content-length')) || size;
         if (total > limit) throw new Error('Der Download ist größer als erlaubt.');
         if (total) bytes = new Uint8Array(total);
       }

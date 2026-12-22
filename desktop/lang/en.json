@@ -982,7 +982,7 @@
  "Mehr Daten als angekündigt.": "More data than announced.",
  "Weniger Daten als angekündigt.": "Less data than announced.",
  "Ungültige Paketquelle.": "Invalid package source.",
- "Download der geprüften Quelle fehlgeschlagen.": "Download from the verified source failed.",
+ "GitHub liefert die Datei gerade nicht. Versuche es gleich noch einmal.": "GitHub is not delivering the file right now. Try again in a moment.",
  "Unbekannte App.": "Unknown app.",
  "Notiz löschen?": "Delete note?",
  "„{0}“ wirklich löschen?": "Really delete “{0}”?",

@@ -982,7 +982,7 @@
  "Mehr Daten als angekündigt.": "Plus de données qu’annoncé.",
  "Weniger Daten als angekündigt.": "Moins de données qu’annoncé.",
  "Ungültige Paketquelle.": "Source de paquet non valide.",
- "Download der geprüften Quelle fehlgeschlagen.": "Échec du téléchargement depuis la source vérifiée.",
+ "GitHub liefert die Datei gerade nicht. Versuche es gleich noch einmal.": "GitHub ne fournit pas le fichier pour le moment. Réessaie dans un instant.",
  "Unbekannte App.": "Application inconnue.",
  "Notiz löschen?": "Supprimer la note ?",
  "„{0}“ wirklich löschen?": "Voulez-vous vraiment supprimer « {0} » ?",
